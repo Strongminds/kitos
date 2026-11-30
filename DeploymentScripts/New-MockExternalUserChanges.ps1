@@ -12,7 +12,8 @@ role on each of the four entity types. The third receives basic membership only.
 The script creates SSO identities and pending deletions directly in PostgreSQL and
 sets the local FK Organisation user connection flag for the review screen.
 .PARAMETER OrganizationUuid
-Target organization UUID. Defaults to Fælles Kommune in the local developer database.
+Target organization UUID. When omitted, uses the organization marked as default
+(Fælles Kommune in a freshly seeded developer database).
 .PARAMETER KitosConnectionString
 PostgreSQL connection string. Defaults to ConnectionStrings__KitosContext or,
 when unset, ConnectionStrings.KitosContext in Presentation.Web/appsettings.json.
@@ -21,7 +22,7 @@ when unset, ConnectionStrings.KitosContext in Presentation.Web/appsettings.json.
 #>
 [CmdletBinding()]
 param(
-    [guid]$OrganizationUuid = '0cbc0e2e-9b3b-4292-8d08-61767cdcef5b',
+    [Nullable[guid]]$OrganizationUuid,
     [string]$KitosConnectionString = $env:ConnectionStrings__KitosContext
 )
 
@@ -42,7 +43,7 @@ function Get-LocalPostgresConnectionParts([string]$ConnectionString) {
     return $parts
 }
 
-function Invoke-MockExternalUserChangeSeed([hashtable]$ConnectionParts, [guid]$TargetOrganizationUuid) {
+function Invoke-MockExternalUserChangeSeed([hashtable]$ConnectionParts, [Nullable[guid]]$TargetOrganizationUuid) {
     $psqlPath = Get-PostgresCliPath
     $postgresCliEnvironment = Set-PostgresCliEnvironment -parts $ConnectionParts
     try {
@@ -78,7 +79,7 @@ DECLARE
     contract_module_admin_role constant integer := 5;
     deleted_change_type constant integer := 1;
     pending_status constant integer := 0;
-    target_organization_uuid uuid := current_setting('kitos.mock_organization_uuid')::uuid;
+    target_organization_uuid uuid := NULLIF(current_setting('kitos.mock_organization_uuid'), '')::uuid;
     target_organization_id integer;
     local_admin_id integer;
     test_user_id integer;
@@ -93,10 +94,22 @@ DECLARE
     seeded_at timestamp := timezone('UTC', now());
     test_email text;
 BEGIN
-    SELECT "Id" INTO target_organization_id
-    FROM dbo."Organization" WHERE "Uuid" = target_organization_uuid;
-    IF NOT FOUND THEN
-        RAISE EXCEPTION 'Organization % was not found', target_organization_uuid;
+    IF target_organization_uuid IS NULL THEN
+        BEGIN
+            SELECT "Id", "Uuid" INTO STRICT target_organization_id, target_organization_uuid
+            FROM dbo."Organization" WHERE "IsDefaultOrganization" IS TRUE;
+        EXCEPTION
+            WHEN no_data_found THEN
+                RAISE EXCEPTION 'No default organization was found. Pass -OrganizationUuid to select one.';
+            WHEN too_many_rows THEN
+                RAISE EXCEPTION 'Multiple default organizations were found. Pass -OrganizationUuid to select one.';
+        END;
+    ELSE
+        SELECT "Id" INTO target_organization_id
+        FROM dbo."Organization" WHERE "Uuid" = target_organization_uuid;
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Organization % was not found', target_organization_uuid;
+        END IF;
     END IF;
 
     SELECT r."UserId" INTO local_admin_id

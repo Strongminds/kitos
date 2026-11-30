@@ -103,7 +103,7 @@ Run [New-MockExternalUserChanges.ps1](../../../DeploymentScripts/New-MockExterna
 pwsh -File ./DeploymentScripts/New-MockExternalUserChanges.ps1
 ```
 
-The default organization is **Fælles Kommune**. Pass `-OrganizationUuid <uuid>` to use another local organization. The target needs an active local administrator and at least one IT system usage, IT contract, organization unit, and data processing registration, with an available role for each entity type. The script takes the database connection from `-KitosConnectionString`, `ConnectionStrings__KitosContext`, or `ConnectionStrings.KitosContext` in `Presentation.Web/appsettings.json`, in that order.
+The script uses the organization marked as default in the connected database, which is **Fælles Kommune** in a freshly seeded developer database. Pass `-OrganizationUuid <uuid>` to choose a specific organization or if the database lacks a unique default. The target needs an active local administrator and at least one IT system usage, IT contract, organization unit, and data processing registration, with an available role for each entity type. The script takes the database connection from `-KitosConnectionString`, `ConnectionStrings__KitosContext`, or `ConnectionStrings.KitosContext` in `Presentation.Web/appsettings.json`, in that order.
 
 Each run creates three fresh users, their SSO identities, and their pending deletion records in one transaction. The script uses the first entity by ID and the first available role by priority and ID for each entity type. It prints the generated emails, user UUIDs, SSO UUIDs, and change UUIDs.
 
