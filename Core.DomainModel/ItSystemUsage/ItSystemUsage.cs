@@ -1467,11 +1467,6 @@ namespace Core.DomainModel.ItSystemUsage
                 method.HasValue && !Enum.IsDefined(method.Value))
                 return new OperationError("Invalid personal data deletion enum value", OperationFailure.BadInput);
 
-            var enabled = capability is GDPR.PersonalDataDeletionCapability.IndividualRecords or GDPR.PersonalDataDeletionCapability.BulkDeletion;
-            if (!enabled && (method != null || deadline != null || procedureUrl != null || procedureName != null ||
-                responsibleUser != null || verifiedDate != null || verificationUrl != null || verificationName != null))
-                return new OperationError("Personal data deletion details require an affirmative capability", OperationFailure.BadInput);
-
             if (responsibleUser != null && responsibleUser != PersonalDataDeletionResponsibleUser &&
                 (responsibleUser.Deleted || !responsibleUser.OrganizationRights.Any(x => x.OrganizationId == OrganizationId)))
                 return new OperationError("Responsible user must be an active member of the usage organization", OperationFailure.BadInput);

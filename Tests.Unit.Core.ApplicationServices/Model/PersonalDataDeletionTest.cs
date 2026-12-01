@@ -11,9 +11,11 @@ namespace Tests.Unit.Core.Model;
 public class PersonalDataDeletionTest
 {
     [Theory]
+    [InlineData(null)]
+    [InlineData(PersonalDataDeletionCapability.No)]
     [InlineData(PersonalDataDeletionCapability.IndividualRecords)]
     [InlineData(PersonalDataDeletionCapability.BulkDeletion)]
-    public void Can_Set_All_Details_And_Clear(PersonalDataDeletionCapability capability)
+    public void Can_Set_And_Clear_Details_For_Any_Capability(PersonalDataDeletionCapability? capability)
     {
         var usage = new ItSystemUsage { OrganizationId = 1 };
         var user = Member();
@@ -32,7 +34,7 @@ public class PersonalDataDeletionTest
         Assert.Equal("https://check", usage.PersonalDataDeletionVerificationDocumentationUrl);
         Assert.Equal("Check", usage.PersonalDataDeletionVerificationDocumentationUrlName);
 
-        Assert.True(usage.UpdatePersonalDataDeletion(PersonalDataDeletionCapability.No, null, null, null, null, null, null, null, null).IsNone);
+        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, null, null, null, null, null).IsNone);
         Assert.Null(usage.PersonalDataDeletionMethod);
         Assert.Null(usage.PersonalDataDeletionDeadlineType);
         Assert.Null(usage.PersonalDataDeletionDeadlineTypeId);
@@ -43,23 +45,6 @@ public class PersonalDataDeletionTest
         Assert.Null(usage.PersonalDataDeletionProcedureDocumentationUrlName);
         Assert.Null(usage.PersonalDataDeletionVerificationDocumentationUrl);
         Assert.Null(usage.PersonalDataDeletionVerificationDocumentationUrlName);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData(PersonalDataDeletionCapability.No)]
-    public void Disabled_Deletion_Rejects_Each_Dependent_Field(PersonalDataDeletionCapability? capability)
-    {
-        var usage = new ItSystemUsage { OrganizationId = 1 };
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, PersonalDataDeletionMethod.AutomaticallyBySystem, null, null, null, null, null, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, new PersonalDataDeletionDeadlineType { Id = 12, Name = "deadline" }, null, null, null, null, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, "url", null, null, null, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, "name", null, null, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, null, Member(), null, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, null, null, DateTime.UtcNow, null, null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, null, null, null, "url", null).HasValue);
-        Assert.True(usage.UpdatePersonalDataDeletion(capability, null, null, null, null, null, null, null, "name").HasValue);
-        Assert.Null(usage.PersonalDataDeletionCapability);
     }
 
     [Theory]
