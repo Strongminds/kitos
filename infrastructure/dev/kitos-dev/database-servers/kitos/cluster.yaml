@@ -16,11 +16,14 @@ spec:
   imageName: ghcr.io/cloudnative-pg/postgresql:17
   resources:
     limits:
-      cpu: 1
       memory: 2Gi
+      cpu: 1
     requests:
-      cpu: 100m
       memory: 1Gi
+      cpu: 100m
+  postgresql:
+    parameters:
+      max_connections: "100"
   storage:
     size: 20Gi
   bootstrap:
@@ -35,12 +38,6 @@ spec:
       barmanObjectName: kitos-backup-store
   managed:
     roles:
-    - name: kitos
-      ensure: present
-      login: true
-      createdb: true
-      passwordSecret:
-        name: db-role-secret-kitos
     - name: hangfire
       ensure: present
       login: true
