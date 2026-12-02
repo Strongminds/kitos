@@ -65,7 +65,11 @@ public class ExternalUserChangeReadService(
                     : change;
             });
 
-    private Result<int, OperationError> GetOrganizationId(Guid organizationUuid)
+    private Result<int, OperationError> GetOrganizationId(Guid organizationUuid) =>
+        GetAuthorizedOrganizationId(organizations, actor, organizationUuid);
+
+    internal static Result<int, OperationError> GetAuthorizedOrganizationId(
+        IOrganizationRepository organizations, IOrganizationalUserContext actor, Guid organizationUuid)
     {
         var organization = organizations.GetByUuid(organizationUuid);
         if (organization.IsNone) return new OperationError("Organization not found.", OperationFailure.NotFound);

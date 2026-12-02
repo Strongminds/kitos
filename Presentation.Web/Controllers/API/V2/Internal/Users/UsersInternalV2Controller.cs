@@ -2,7 +2,9 @@ using Presentation.Web.Infrastructure.Attributes;
 using System.Net;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
+using Core.ApplicationServices.Users;
 using Core.ApplicationServices.Users.Write;
 using Presentation.Web.Controllers.API.V2.Internal.Users.Mapping;
 using Presentation.Web.Models.API.V2.Internal.Response.User;
@@ -27,16 +29,19 @@ namespace Presentation.Web.Controllers.API.V2.Internal.Users
         private readonly IUserWriteService _userWriteService;
         private readonly IUserResponseModelMapper _userResponseModelMapper;
         private readonly IUserService _userService;
+        private readonly IUserDeletionReviewService _deletionReviewService;
 
         public UsersInternalV2Controller(IUserWriteModelMapper writeModelMapper,
             IUserWriteService userWriteService,
             IUserResponseModelMapper userResponseModelMapper,
-            IUserService userService)
+            IUserService userService,
+            IUserDeletionReviewService deletionReviewService)
         {
             _writeModelMapper = writeModelMapper;
             _userWriteService = userWriteService;
             _userResponseModelMapper = userResponseModelMapper;
             _userService = userService;
+            _deletionReviewService = deletionReviewService;
         }
 
         [Route("create")]
@@ -132,6 +137,27 @@ namespace Presentation.Web.Controllers.API.V2.Internal.Users
             var parameters = MapCopyRightsDTOToParameters(request);
             return _userWriteService.TransferUserRights(organizationUuid, fromUserUuid, toUserUuid, parameters)
                 .Match(FromOperationError, Ok);
+        }
+
+        /// <summary>Gets current transferable role assignments for users being reviewed for deletion.</summary>
+        /// <remarks>Send the returned assignmentId as roleId when transferring an assignment.</remarks>
+        /// <param name="organizationUuid">The organization whose users and assignments are reviewed.</param>
+        /// <param name="request">One or more user UUIDs to review. Duplicate UUIDs are processed once.</param>
+        [HttpPost("deletion-review")]
+        [ApiResponse(typeof(UserDeletionReviewResponseDTO), HttpStatusCode.OK)]
+        [ApiResponse(HttpStatusCode.BadRequest)]
+        [ApiResponse(HttpStatusCode.Unauthorized)]
+        [ApiResponse(HttpStatusCode.Forbidden)]
+        [ApiResponse(HttpStatusCode.NotFound)]
+        public IActionResult ReviewDeletion([FromRoute][NonEmptyGuid] Guid organizationUuid,
+            [FromBody][Required] UserDeletionReviewRequestDTO request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            return _deletionReviewService.Review(organizationUuid, request.UserUuids)
+                .Select(_userResponseModelMapper.ToUserDeletionReviewResponseDTO)
+                .Match(Ok, FromOperationError);
         }
 
         [Route("{userUuid}")]

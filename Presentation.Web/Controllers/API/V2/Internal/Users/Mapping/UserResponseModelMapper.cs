@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Core.Abstractions.Types;
+using Core.ApplicationServices.Model.Users;
 using Core.ApplicationServices.Organizations;
 using Core.DomainModel;
 using Core.DomainModel.Organization;
@@ -58,5 +60,18 @@ namespace Presentation.Web.Controllers.API.V2.Internal.Users.Mapping
                 IsPartOfCurrentOrganization = user.GetOrganizations().Any(x => x.Uuid == organizationUuid)
             };
         }
+
+        public UserDeletionReviewResponseDTO ToUserDeletionReviewResponseDTO(UserDeletionReviewResult review) =>
+            new(review.Users.Select(MapDeletionReviewUser).ToArray(), review.MissingUserUuids.ToArray());
+
+        private static UserDeletionReviewUserResponseDTO MapDeletionReviewUser(UserDeletionReview user) =>
+            new(user.UserUuid, user.DisplayName, MapAssignments(user.UnitRights), MapAssignments(user.SystemRights),
+                MapAssignments(user.ContractRights), MapAssignments(user.DataProcessingRights));
+
+        private static UserDeletionReviewAssignmentResponseDTO[] MapAssignments(
+            IEnumerable<UserDeletionReviewAssignment> assignments) =>
+            assignments.Select(assignment => new UserDeletionReviewAssignmentResponseDTO(
+                assignment.EntityUuid, assignment.EntityName, assignment.AssignmentId,
+                assignment.RoleId, assignment.RoleUuid, assignment.RoleName)).ToArray();
     }
 }
