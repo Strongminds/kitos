@@ -137,6 +137,12 @@ namespace Tests.Integration.Presentation.Web.Tools.Internal.Users
             return await response.ReadResponseBodyAsAsync<IEnumerable<OrganizationResponseDTO>>();
         }
 
+        public static Task<HttpResponseMessage> ReviewDeletion(Guid organizationUuid, Cookie cookie, params Guid[] userUuids)
+        {
+            var url = TestEnvironment.CreateUrl($"{ControllerPrefix(organizationUuid)}/deletion-review");
+            return HttpApi.PostWithCookieAsync(url, cookie, new UserDeletionReviewRequestDTO { UserUuids = userUuids });
+        }
+
         public static async Task<HttpResponseMessage> CopyRoles(Guid organizationUuid, Guid fromUser, Guid toUser,
             MutateUserRightsRequestDTO request)
         {

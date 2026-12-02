@@ -254,6 +254,102 @@ namespace Tests.Integration.Presentation.Web.Users.V2
         }
 
         [Fact]
+        public async Task DeletionReview_Returns_Mixed_Batch_And_Refreshes_After_Transfer()
+        {
+            var organization = await CreateOrganizationAsync();
+            var otherOrganization = await CreateOrganizationAsync();
+            var assignedUser = await CreateUserAsync(organization.Uuid);
+            var unassignedUser = await CreateUserAsync(organization.Uuid);
+            var otherUser = await CreateUserAsync(otherOrganization.Uuid);
+            var unknownUuid = Guid.NewGuid();
+            await UsersV2Helper.UpdateUser(otherOrganization.Uuid, assignedUser.Uuid,
+                new { Roles = new[] { OrganizationRoleChoice.User } });
+            var localAssignment = await AssignReviewUnitRole(organization.Uuid, assignedUser.Uuid);
+            await AssignReviewUnitRole(otherOrganization.Uuid, assignedUser.Uuid);
+            var (_, _, cookie) = await HttpApi.CreateUserAndLogin(CreateEmail(), OrganizationRole.LocalAdmin, organization.Uuid);
+
+            var review = await GetDeletionReview(organization.Uuid, cookie,
+                assignedUser.Uuid, unassignedUser.Uuid, assignedUser.Uuid, otherUser.Uuid, unknownUuid, unknownUuid);
+
+            Assert.Equal(new[] { otherUser.Uuid, unknownUuid }, review.MissingUserUuids);
+            Assert.Collection(review.Users,
+                assigned =>
+                {
+                    Assert.Equal(assignedUser.Uuid, assigned.UserUuid);
+                    Assert.Equal($"{assignedUser.FirstName} {assignedUser.LastName}", assigned.DisplayName);
+                    var assignment = Assert.Single(assigned.UnitRights);
+                    Assert.Equal(localAssignment.UnitUuid, assignment.EntityUuid);
+                    Assert.Equal(localAssignment.UnitName, assignment.EntityName);
+                    Assert.Equal(localAssignment.RoleUuid, assignment.RoleUuid);
+                    Assert.Equal(localAssignment.RoleName, assignment.RoleName);
+                    Assert.True(assignment.RoleId > 0);
+                },
+                unassigned =>
+                {
+                    Assert.Equal(unassignedUser.Uuid, unassigned.UserUuid);
+                    AssertNoDeletionReviewAssignments(unassigned);
+                });
+
+            var selected = Assert.Single(review.Users[0].UnitRights);
+            using var transfer = await UsersV2Helper.TransferRoles(organization.Uuid, assignedUser.Uuid, unassignedUser.Uuid,
+                new MutateUserRightsRequestDTO
+                {
+                    UnitRights = [new MutateRightRequestDTO
+                    {
+                        UserUuid = assignedUser.Uuid, EntityUuid = selected.EntityUuid, RoleId = selected.AssignmentId
+                    }]
+                });
+            Assert.Equal(HttpStatusCode.OK, transfer.StatusCode);
+
+            var refreshed = await GetDeletionReview(organization.Uuid, cookie, assignedUser.Uuid);
+            Assert.Empty(refreshed.MissingUserUuids);
+            AssertNoDeletionReviewAssignments(Assert.Single(refreshed.Users));
+        }
+
+        [Fact]
+        public async Task DeletionReview_Requires_Local_Administrator_In_Requested_Organization()
+        {
+            var organization = await CreateOrganizationAsync();
+            var otherOrganization = await CreateOrganizationAsync();
+            var user = await CreateUserAsync(organization.Uuid);
+            var (_, _, cookie) = await HttpApi.CreateUserAndLogin(CreateEmail(), OrganizationRole.LocalAdmin, otherOrganization.Uuid);
+
+            using var response = await UsersV2Helper.ReviewDeletion(organization.Uuid, cookie, user.Uuid);
+
+            Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+        }
+
+        private static async Task<UserDeletionReviewResponseDTO> GetDeletionReview(
+            Guid organizationUuid, Cookie cookie, params Guid[] userUuids)
+        {
+            using var response = await UsersV2Helper.ReviewDeletion(organizationUuid, cookie, userUuids);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return await response.ReadResponseBodyAsAsync<UserDeletionReviewResponseDTO>();
+        }
+
+        private static async Task<(Guid UnitUuid, string UnitName, Guid RoleUuid, string RoleName)> AssignReviewUnitRole(
+            Guid organizationUuid, Guid userUuid)
+        {
+            var token = await HttpApi.GetTokenAsync(OrganizationRole.GlobalAdmin);
+            var unit = Assert.Single(await OrganizationUnitV2Helper.GetOrganizationUnitsAsync(token.Token, organizationUuid));
+            var roles = await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.OrganizationUnitTypes,
+                organizationUuid, 1, 0);
+            var role = Assert.Single(roles);
+            using var response = await OrganizationUnitV2Helper.SendCreateRoleAssignmentAsync(organizationUuid, unit.Uuid,
+                new CreateOrganizationUnitRoleAssignmentRequestDTO { UserUuid = userUuid, RoleUuid = role.Uuid });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (unit.Uuid, unit.Name, role.Uuid, role.Name);
+        }
+
+        private static void AssertNoDeletionReviewAssignments(UserDeletionReviewUserResponseDTO user)
+        {
+            Assert.Empty(user.UnitRights);
+            Assert.Empty(user.SystemRights);
+            Assert.Empty(user.ContractRights);
+            Assert.Empty(user.DataProcessingRights);
+        }
+
+        [Fact]
         public async Task Can_Delete_User()
         {
             //Arrange
