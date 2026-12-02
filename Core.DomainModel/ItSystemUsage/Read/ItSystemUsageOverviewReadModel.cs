@@ -117,6 +117,7 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public string SystemUsageCriticalityLevelName { get; set; }
         public string CriticalityLevelDocumentationUrl { get; set; }
         public string CriticalityLevelDocumentationName { get; set; }
+        public string CriticalityNote { get; set; }
         public string TechnicalSystemTypeNamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewTechnicalSystemTypeReadModel> TechnicalSystemTypes { get; set; } = [];
         public string DependsOnInterfacesNamesAsCsv { get; set; }

@@ -66,6 +66,7 @@ namespace Core.ApplicationServices.Model.SystemUsage.Write
             general.BusinessCritical.AddIfChanged(changed, nameof(general.BusinessCritical));
             general.SystemUsageCriticalityLevelUuid.AddIfChanged(changed, nameof(general.SystemUsageCriticalityLevelUuid));
             general.CriticalityLevelDocumentation.AddIfChanged(changed, nameof(general.CriticalityLevelDocumentation));
+            general.CriticalityNote.AddIfChanged(changed, nameof(general.CriticalityNote));
             general.Purpose.AddIfChanged(changed, nameof(general.Purpose));
             general.TechnicalSystemTypeUuids.AddIfChanged(changed, nameof(general.TechnicalSystemTypeUuids));
             general.HostedAt.AddIfChanged(changed, nameof(general.HostedAt));

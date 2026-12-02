@@ -30,6 +30,7 @@ namespace Core.ApplicationServices.Model.SystemUsage.Write
         public OptionalValueChange<DataOptions?> BusinessCritical { get; set; } = OptionalValueChange<DataOptions?>.None;
         public OptionalValueChange<Maybe<Guid>> SystemUsageCriticalityLevelUuid { get; set; } = OptionalValueChange<Maybe<Guid>>.None;
         public OptionalValueChange<Maybe<NamedLink>> CriticalityLevelDocumentation { get; set; } = OptionalValueChange<Maybe<NamedLink>>.None;
+        public OptionalValueChange<string> CriticalityNote { get; set; } = OptionalValueChange<string>.None;
         public OptionalValueChange<string> Purpose { get; set; } = OptionalValueChange<string>.None;
         public OptionalValueChange<Maybe<IEnumerable<Guid>>> TechnicalSystemTypeUuids { get; set; } = OptionalValueChange<Maybe<IEnumerable<Guid>>>.None;
         public OptionalValueChange<HostedAt?> HostedAt { get; set; } = OptionalValueChange<HostedAt?>.None;

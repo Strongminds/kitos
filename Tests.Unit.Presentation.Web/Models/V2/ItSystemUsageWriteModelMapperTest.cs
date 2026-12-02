@@ -253,6 +253,25 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.True(mappedGeneralSection.MainContractUuid.IsUnchanged, "The main contract should be untouched as it is not part of the initial write contract");
         }
 
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void FromPATCH_Clears_CriticalityNote_Only_When_Explicitly_Provided(bool noteProvided)
+        {
+            var generalProperties = GetAllInputPropertyNames<GeneralDataUpdateRequestDTO>();
+            if (!noteProvided)
+                generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.CriticalityNote));
+
+            _currentHttpRequestMock.Setup(x => x.GetDefinedJsonProperties(nameof(UpdateItSystemUsageRequestDTO.General).WrapAsEnumerable().AsParameterMatch())).Returns(generalProperties);
+
+            var output = _sut.FromPATCH(new UpdateItSystemUsageRequestDTO { General = new GeneralDataUpdateRequestDTO() });
+            var noteChange = output.GeneralProperties.Value.CriticalityNote;
+
+            Assert.Equal(noteProvided, noteChange.HasChange);
+            if (noteProvided)
+                Assert.Null(noteChange.NewValue);
+        }
+
         [Fact]
         public void Map_General_Data_Properties_Resets_Validity_If_SourceValue_Not_Defined()
         {
@@ -1422,6 +1441,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(input.WebAccessibilityNotes, AssertPropertyContainsDataChange(output.WebAccessibilityNotes));
             Assert.Equal(input.IsSociallyCritical, AssertPropertyContainsDataChange(output.IsSociallyCritical)?.ToYesNoDontKnowChoice());
             Assert.Equal(input.IsBusinessCritical, AssertPropertyContainsDataChange(output.BusinessCritical)?.ToYesNoDontKnowChoice());
+            Assert.Equal(input.CriticalityNote, AssertPropertyContainsDataChange(output.CriticalityNote));
             Assert.Equal(input.Purpose, AssertPropertyContainsDataChange(output.Purpose));
         }
 

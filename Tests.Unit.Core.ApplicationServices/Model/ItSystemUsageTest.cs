@@ -29,6 +29,20 @@ namespace Tests.Unit.Core.Model
         }
 
         [Fact]
+        public void UpdateCriticalityNote_Enforces_Maximum_Length()
+        {
+            var note = new string('a', ItSystemUsage.CriticalityNoteMaxLength);
+
+            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            Assert.NotNull(_sut.CriticalityFieldsLastChanged);
+
+            var result = _sut.UpdateCriticalityNote(note + "a");
+
+            Assert.Equal(OperationFailure.BadInput, result.Value.FailureType);
+            Assert.Equal(note, _sut.CriticalityNote);
+        }
+
+        [Fact]
         public void SetLicensingAndCodeModels_Returns_Conflict_If_Proprietary_And_Other_Are_Present()
         {
             var models = new[] { LicensingAndCodeModel.OpenSource, LicensingAndCodeModel.Proprietary };

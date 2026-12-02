@@ -2095,6 +2095,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             ExpectUpdateRegisterTypesReturns(itSystemUsage, registerTypeUuids, registerTypeUuids.Select(uuid => new RegisterType { Uuid = uuid, Id = A<int>() }).ToList());
 
             var purpose = A<string>();
+            var criticalityNote = A<string>();
             var businessCritical = A<DataOptions?>();
             var hostedAt = A<HostedAt?>();
             var directoryDoc = A<NamedLink>();
@@ -2151,6 +2152,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
                 GeneralProperties = new UpdatedSystemUsageGeneralProperties
                 {
                     Purpose = purpose.AsChangedValue(),
+                    CriticalityNote = criticalityNote.AsChangedValue(),
                     BusinessCritical = businessCritical.AsChangedValue(),
                     HostedAt = hostedAt.AsChangedValue(),
                     SystemUsageCriticalityLevelUuid = Maybe<Guid>.None.AsChangedValue()
@@ -2163,6 +2165,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             Assert.Same(itSystemUsage, createResult.Value);
             AssertTransactionCommitted(transactionMock);
             Assert.Equal(purpose, itSystemUsage.GeneralPurpose);
+            Assert.Equal(criticalityNote, itSystemUsage.CriticalityNote);
             Assert.Equal(businessCritical, itSystemUsage.isBusinessCritical);
             Assert.NotNull(itSystemUsage.CriticalityFieldsLastChanged);
             Assert.Equal(hostedAt, itSystemUsage.HostedAt);

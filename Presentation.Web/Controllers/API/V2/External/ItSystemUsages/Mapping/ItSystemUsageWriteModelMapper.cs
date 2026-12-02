@@ -468,6 +468,10 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                     ? MapLink(source.CriticalityLevelDocumentation)
                     : OptionalValueChange<Maybe<NamedLink>>.None,
 
+                CriticalityNote = rule.MustUpdate(x => x.General!.CriticalityNote)
+                    ? source.CriticalityNote!.AsChangedValue()
+                    : OptionalValueChange<string>.None,
+
                 Purpose = rule.MustUpdate(x => x.General!.Purpose)
                     ? source.Purpose!.AsChangedValue()
                     : OptionalValueChange<string>.None,
