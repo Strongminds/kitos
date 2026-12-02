@@ -100,4 +100,4 @@ Controllers are discovered automatically.
 - Endpoint integration tests in `Tests.Integration.Presentation.Web/{Domain}/V2/` (e.g. `ItSystemUsageApiV2Test`): happy path per verb, 400/403/404/409 branches, and permissions.
 
 ## Finish
-Run `pwsh ./scripts/quality-check.ps1` and review against `.agents/skills/code-quality/SKILL.md`.
+Build the affected solution, run relevant tests, and review against `.agents/skills/code-quality/SKILL.md`.

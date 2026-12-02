@@ -1,10 +1,8 @@
 # OS2KITOS code style and code quality rules.
 #
 # Severity policy:
-#   error/warning -> enforced by the quality gate (CI + scripts/quality-check.ps1). The solution must build with 0 warnings.
-#   suggestion    -> shown in the IDE only. Rules with existing violations live here until cleaned up,
-#                    after which they can be promoted to "warning" (ratchet - never demote).
-# See docs/CODE_QUALITY.md for details.
+#   error/warning -> reported during builds and in the IDE.
+#   suggestion    -> shown in the IDE.
 
 root = true
 
