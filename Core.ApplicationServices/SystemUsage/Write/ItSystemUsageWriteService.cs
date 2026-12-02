@@ -249,19 +249,17 @@ namespace Core.ApplicationServices.SystemUsage.Write
         private Result<ItSystemUsage, OperationError> UpdatePersonalDataDeletion(ItSystemUsage usage, UpdatedSystemUsageGDPRProperties parameters)
         {
             var capability = parameters.PersonalDataDeletionCapability.Match(value => value, () => usage.PersonalDataDeletionCapability);
-            var clearDetails = parameters.PersonalDataDeletionCapability.HasChange &&
-                capability is not (PersonalDataDeletionCapability.IndividualRecords or PersonalDataDeletionCapability.BulkDeletion);
-            return ResolvePersonalDataDeletionResponsibleUser(usage, parameters, clearDetails)
-                .Bind(user => ResolvePersonalDataDeletionDeadline(usage, parameters, clearDetails)
-                    .Bind(deadline => ApplyPersonalDataDeletion(usage, parameters, capability, clearDetails,
+            return ResolvePersonalDataDeletionResponsibleUser(usage, parameters)
+                .Bind(user => ResolvePersonalDataDeletionDeadline(usage, parameters)
+                    .Bind(deadline => ApplyPersonalDataDeletion(usage, parameters, capability,
                         user.GetValueOrDefault(), deadline.GetValueOrDefault())));
         }
 
         private Result<Maybe<PersonalDataDeletionDeadlineType>, OperationError> ResolvePersonalDataDeletionDeadline(
-            ItSystemUsage usage, UpdatedSystemUsageGDPRProperties parameters, bool clearDetails)
+            ItSystemUsage usage, UpdatedSystemUsageGDPRProperties parameters)
         {
             if (parameters.PersonalDataDeletionDeadlineTypeUuid.IsUnchanged)
-                return (clearDetails ? null : usage.PersonalDataDeletionDeadlineType).FromNullable();
+                return usage.PersonalDataDeletionDeadlineType.FromNullable();
             var uuid = parameters.PersonalDataDeletionDeadlineTypeUuid.NewValue;
             if (uuid.IsNone)
                 return Maybe<PersonalDataDeletionDeadlineType>.None;
@@ -274,10 +272,10 @@ namespace Core.ApplicationServices.SystemUsage.Write
         }
 
         private Result<Maybe<User>, OperationError> ResolvePersonalDataDeletionResponsibleUser(
-            ItSystemUsage usage, UpdatedSystemUsageGDPRProperties parameters, bool clearDetails)
+            ItSystemUsage usage, UpdatedSystemUsageGDPRProperties parameters)
         {
             if (parameters.PersonalDataDeletionResponsibleUserUuid.IsUnchanged)
-                return (clearDetails ? null : usage.PersonalDataDeletionResponsibleUser).FromNullable();
+                return usage.PersonalDataDeletionResponsibleUser.FromNullable();
             var uuid = parameters.PersonalDataDeletionResponsibleUserUuid.NewValue;
             if (!uuid.HasValue)
                 return Maybe<User>.None;
@@ -292,18 +290,18 @@ namespace Core.ApplicationServices.SystemUsage.Write
         }
 
         private static Result<ItSystemUsage, OperationError> ApplyPersonalDataDeletion(ItSystemUsage usage,
-            UpdatedSystemUsageGDPRProperties parameters, PersonalDataDeletionCapability? capability, bool clearDetails,
+            UpdatedSystemUsageGDPRProperties parameters, PersonalDataDeletionCapability? capability,
             User? user, PersonalDataDeletionDeadlineType? deadline)
         {
             var procedure = parameters.PersonalDataDeletionProcedureDocumentation.Match(value => value.GetValueOrDefault(),
-                () => clearDetails ? null : new NamedLink(usage.PersonalDataDeletionProcedureDocumentationUrlName, usage.PersonalDataDeletionProcedureDocumentationUrl));
+                () => new NamedLink(usage.PersonalDataDeletionProcedureDocumentationUrlName, usage.PersonalDataDeletionProcedureDocumentationUrl));
             var verification = parameters.PersonalDataDeletionVerificationDocumentation.Match(value => value.GetValueOrDefault(),
-                () => clearDetails ? null : new NamedLink(usage.PersonalDataDeletionVerificationDocumentationUrlName, usage.PersonalDataDeletionVerificationDocumentationUrl));
+                () => new NamedLink(usage.PersonalDataDeletionVerificationDocumentationUrlName, usage.PersonalDataDeletionVerificationDocumentationUrl));
             var error = usage.UpdatePersonalDataDeletion(capability,
-                parameters.PersonalDataDeletionMethod.Match(value => value, () => clearDetails ? null : usage.PersonalDataDeletionMethod),
+                parameters.PersonalDataDeletionMethod.Match(value => value, () => usage.PersonalDataDeletionMethod),
                 deadline,
                 procedure?.Url, procedure?.Name, user,
-                parameters.PersonalDataDeletionVerifiedDate.Match(value => value, () => clearDetails ? null : usage.PersonalDataDeletionVerifiedDate),
+                parameters.PersonalDataDeletionVerifiedDate.Match(value => value, () => usage.PersonalDataDeletionVerifiedDate),
                 verification?.Url, verification?.Name);
             return error.HasValue ? error.Value : usage;
         }

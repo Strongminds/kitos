@@ -1201,7 +1201,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         }
 
         [Fact]
-        public async Task PersonalDataDeletion_Rejects_Conflicts_And_Clears_Dependents()
+        public async Task PersonalDataDeletion_Patches_Fields_Independently_And_Validates_Inputs()
         {
             var (token, _, organization, system) = await CreatePrerequisitesAsync();
             var user = await CreateUser(organization);
@@ -1224,7 +1224,9 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             {
                 PersonalDataDeletionCapability = PersonalDataDeletionCapabilityChoice.No,
                 PersonalDataDeletionMethod = PersonalDataDeletionMethodChoice.BySupplierOnRequest
-            }).WithExpectedResponseCode(HttpStatusCode.BadRequest).DisposeAsync();
+            }).WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
+            input.PersonalDataDeletionCapability = PersonalDataDeletionCapabilityChoice.No;
+            input.PersonalDataDeletionMethod = PersonalDataDeletionMethodChoice.BySupplierOnRequest;
             AssertGdpr(input, (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
 
             await ItSystemUsageV2Helper.SendPatchGDPR(token, created.Uuid, new { PersonalDataDeletionResponsibleUserUuid = Guid.NewGuid() })
@@ -1246,10 +1248,21 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             input.PersonalDataDeletionDeadlineTypeUuid = updatedDeadline.Uuid;
             AssertGdpr(input, (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
 
-            await ItSystemUsageV2Helper.SendPatchGDPR(token, created.Uuid, new { PersonalDataDeletionCapability = PersonalDataDeletionCapabilityChoice.No })
+            await ItSystemUsageV2Helper.SendPatchGDPR(token, created.Uuid, new { PersonalDataDeletionProcedureDocumentation = (SimpleLinkDTO?)null })
                 .WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
-            AssertGdpr(new GDPRWriteRequestDTO { PersonalDataDeletionCapability = PersonalDataDeletionCapabilityChoice.No },
-                (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
+            input.PersonalDataDeletionProcedureDocumentation = null;
+            AssertGdpr(input, (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
+
+            await ItSystemUsageV2Helper.SendPatchGDPR(token, created.Uuid, new { PersonalDataDeletionCapability = (PersonalDataDeletionCapabilityChoice?)null })
+                .WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
+            input.PersonalDataDeletionCapability = null;
+            AssertGdpr(input, (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
+
+            await ItSystemUsageV2Helper.SendPatchGDPR(token, created.Uuid,
+                    new { PersonalDataDeletionMethod = PersonalDataDeletionMethodChoice.ManuallyByOrganization })
+                .WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
+            input.PersonalDataDeletionMethod = PersonalDataDeletionMethodChoice.ManuallyByOrganization;
+            AssertGdpr(input, (await ItSystemUsageV2Helper.GetSingleAsync(token, created.Uuid)).GDPR);
         }
 
         [Theory]
