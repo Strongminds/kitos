@@ -1,0 +1,25 @@
+apiVersion: barmancloud.cnpg.io/v1
+kind: ObjectStore
+metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+  labels:
+    app.kubernetes.io/managed-by: easyhosting
+    easyhosting.io/resource-kind: database-server-recovery
+    easyhosting.io/resource-id: e3d8d447e19648688c025d26eeb6f90d
+    easyhosting.io/application-id: kitos-dev
+  name: kitos-restore-2-recovery-store
+  namespace: kitos-dev
+spec:
+  configuration:
+    destinationPath: s3://os2-kitos-dev-kitos-dev/kitos-dev/kitos
+    endpointURL: https://nbg1.your-objectstorage.com
+    s3Credentials:
+      accessKeyId:
+        key: ACCESS_KEY_ID
+        name: easyhosting-postgres-backup-credentials-5732b7b5-70e3-4aa4-b879-4fa9d7f6e76a
+      secretAccessKey:
+        key: ACCESS_SECRET_KEY
+        name: easyhosting-postgres-backup-credentials-5732b7b5-70e3-4aa4-b879-4fa9d7f6e76a
+    wal:
+      compression: gzip
