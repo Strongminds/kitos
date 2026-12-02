@@ -1,0 +1,61 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  annotations:
+    easyhosting.io/display-name: kitos-restore
+    easyhosting.io/manifest-path: infrastructure/dev/kitos-dev/database-servers/kitos-restore/cluster.yaml
+  labels:
+    app.kubernetes.io/managed-by: easyhosting
+    easyhosting.io/resource-kind: database-server
+    easyhosting.io/resource-id: 025b5aba52024d80a78d4b4fdcc9d2bf
+    easyhosting.io/application-id: kitos-dev
+  name: kitos-restore
+  namespace: kitos-dev
+spec:
+  instances: 1
+  imageName: ghcr.io/cloudnative-pg/postgresql:17
+  resources:
+    limits:
+      memory: 2Gi
+      cpu: 1
+    requests:
+      memory: 1Gi
+      cpu: 100m
+  postgresql:
+    parameters:
+      max_connections: "100"
+  storage:
+    size: 20Gi
+  bootstrap:
+    recovery:
+      source: origin
+      recoveryTarget:
+        backupID: 20261202T000000
+        targetImmediate: true
+  managed:
+    roles:
+    - name: kitos
+      ensure: present
+      login: true
+      createdb: true
+      passwordSecret:
+        name: db-role-secret-kitos
+    - name: hangfire
+      ensure: present
+      login: true
+      createdb: true
+      passwordSecret:
+        name: db-role-secret-hangfire
+    - name: pubsub
+      ensure: present
+      login: true
+      createdb: true
+      passwordSecret:
+        name: db-role-secret-pubsub
+  externalClusters:
+  - name: origin
+    plugin:
+      name: barman-cloud.cloudnative-pg.io
+      parameters:
+        barmanObjectName: kitos-restore-recovery-store
+        serverName: kitos
