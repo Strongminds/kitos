@@ -9,7 +9,10 @@ namespace Presentation.Web.Models.API.V2.Request.SystemUsage
 {
     public class GDPRWriteRequestDTO
     {
-        /// <summary>Optional. No or null clears all deletion details. Populated details require IndividualRecords or BulkDeletion.</summary>
+        /// <summary>
+        /// Optional. Each personal data deletion detail can be set or cleared independently of the capability, including when it is No or null.
+        /// In a PATCH request, omitting a personal data deletion field preserves its stored value. Sending explicit null clears only that field.
+        /// </summary>
         [EnumDataType(typeof(PersonalDataDeletionCapabilityChoice))]
         public PersonalDataDeletionCapabilityChoice? PersonalDataDeletionCapability { get; set; }
         [EnumDataType(typeof(PersonalDataDeletionMethodChoice))]

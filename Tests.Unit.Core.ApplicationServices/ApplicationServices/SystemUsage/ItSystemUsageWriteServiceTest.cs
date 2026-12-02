@@ -194,29 +194,44 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
         }
 
         [Theory]
-        [InlineData(false, false)]
-        [InlineData(true, false)]
-        [InlineData(true, true)]
-        public void PersonalDataDeletion_Disabling_Clears_Only_On_Valid_Request(bool disable, bool conflict)
+        [InlineData(null, false)]
+        [InlineData(null, true)]
+        [InlineData(PersonalDataDeletionCapability.No, false)]
+        [InlineData(PersonalDataDeletionCapability.No, true)]
+        [InlineData(PersonalDataDeletionCapability.IndividualRecords, false)]
+        public void PersonalDataDeletion_Changing_Capability_Preserves_Omitted_Details(
+            PersonalDataDeletionCapability? capability, bool updateMethod)
         {
             var (systemUuid, organizationUuid, transaction, organization, system, usage) = CreateBasicTestVariables();
             SetupBasicCreateThenUpdatePrerequisites(organizationUuid, organization, systemUuid, system, usage);
-            usage.UpdatePersonalDataDeletion(PersonalDataDeletionCapability.BulkDeletion, PersonalDataDeletionMethod.BySupplierOnRequest,
-                new PersonalDataDeletionDeadlineType { Id = 12, Name = "30 days" }, "url", "name", null, DateTime.UtcNow, "check", "check name");
-            var parameters = new UpdatedSystemUsageGDPRProperties();
-            if (disable) parameters.PersonalDataDeletionCapability = OptionalValueChange<PersonalDataDeletionCapability?>.With(PersonalDataDeletionCapability.No);
-            if (conflict) parameters.PersonalDataDeletionMethod = OptionalValueChange<PersonalDataDeletionMethod?>.With(PersonalDataDeletionMethod.AutomaticallyBySystem);
-            var result = _sut.Create(new SystemUsageCreationParameters(systemUuid, organizationUuid, new SystemUsageUpdateParameters { GDPR = parameters }));
-            Assert.Equal(!conflict, result.Ok);
-            Assert.Equal(disable && !conflict ? null : "30 days", usage.PersonalDataDeletionDeadlineType?.Name);
-            if (disable && !conflict)
+            var verifiedDate = new DateTime(2026, 10, 22);
+            var user = new User { Id = A<int>() };
+            user.OrganizationRights.Add(new OrganizationRight { OrganizationId = usage.OrganizationId });
+            var deadline = new PersonalDataDeletionDeadlineType { Id = A<int>(), Name = "30 days" };
+            Assert.True(usage.UpdatePersonalDataDeletion(PersonalDataDeletionCapability.BulkDeletion, PersonalDataDeletionMethod.BySupplierOnRequest,
+                deadline, "url", "name", user, verifiedDate, "check", "check name").IsNone);
+            var parameters = new UpdatedSystemUsageGDPRProperties
             {
-                Assert.Null(usage.PersonalDataDeletionMethod);
-                Assert.Null(usage.PersonalDataDeletionVerifiedDate);
-                Assert.Null(usage.PersonalDataDeletionProcedureDocumentationUrl);
-                Assert.Null(usage.PersonalDataDeletionVerificationDocumentationUrl);
-            }
-            if (conflict) _databaseControlMock.Verify(x => x.SaveChanges(), Times.Never);
+                PersonalDataDeletionCapability = OptionalValueChange<PersonalDataDeletionCapability?>.With(capability),
+                PersonalDataDeletionMethod = updateMethod
+                    ? OptionalValueChange<PersonalDataDeletionMethod?>.With(PersonalDataDeletionMethod.AutomaticallyBySystem)
+                    : OptionalValueChange<PersonalDataDeletionMethod?>.None
+            };
+
+            var result = _sut.Create(new SystemUsageCreationParameters(systemUuid, organizationUuid, new SystemUsageUpdateParameters { GDPR = parameters }));
+
+            Assert.True(result.Ok);
+            Assert.Equal(capability, usage.PersonalDataDeletionCapability);
+            Assert.Equal(updateMethod ? PersonalDataDeletionMethod.AutomaticallyBySystem : PersonalDataDeletionMethod.BySupplierOnRequest,
+                usage.PersonalDataDeletionMethod);
+            Assert.Same(deadline, usage.PersonalDataDeletionDeadlineType);
+            Assert.Same(user, usage.PersonalDataDeletionResponsibleUser);
+            Assert.Equal(verifiedDate, usage.PersonalDataDeletionVerifiedDate);
+            Assert.Equal("url", usage.PersonalDataDeletionProcedureDocumentationUrl);
+            Assert.Equal("name", usage.PersonalDataDeletionProcedureDocumentationUrlName);
+            Assert.Equal("check", usage.PersonalDataDeletionVerificationDocumentationUrl);
+            Assert.Equal("check name", usage.PersonalDataDeletionVerificationDocumentationUrlName);
+            AssertTransactionCommitted(transaction);
         }
 
         [Theory]
@@ -283,14 +298,14 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
         [Theory]
         [InlineData(null)]
         [InlineData(PersonalDataDeletionCapability.No)]
-        public void PersonalDataDeletionDeadline_Conflicts_Are_Atomic(PersonalDataDeletionCapability? capability)
+        public void PersonalDataDeletionDeadline_Unavailable_Option_Rejects_Whole_Update(PersonalDataDeletionCapability? capability)
         {
             var (systemUuid, organizationUuid, transaction, organization, system, usage) = CreateBasicTestVariables();
             SetupBasicCreateThenUpdatePrerequisites(organizationUuid, organization, systemUuid, system, usage);
             var original = new PersonalDataDeletionDeadlineType { Id = 12, Name = "30 days" };
             var replacement = new PersonalDataDeletionDeadlineType { Id = 13, Name = "60 days" };
             usage.UpdatePersonalDataDeletion(PersonalDataDeletionCapability.BulkDeletion, null, original, null, null, null, null, null, null);
-            _personalDataDeletionDeadlineOptionsService.Setup(x => x.GetOptionByUuid(usage.OrganizationId, replacement.Uuid)).Returns((replacement, true));
+            _personalDataDeletionDeadlineOptionsService.Setup(x => x.GetOptionByUuid(usage.OrganizationId, replacement.Uuid)).Returns((replacement, false));
             var parameters = new UpdatedSystemUsageGDPRProperties
             {
                 PersonalDataDeletionCapability = OptionalValueChange<PersonalDataDeletionCapability?>.With(capability),
