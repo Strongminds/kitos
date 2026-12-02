@@ -27,11 +27,15 @@ spec:
   storage:
     size: 20Gi
   bootstrap:
-    recovery:
-      source: origin
-      recoveryTarget:
-        backupID: 20261202T000000
-        targetImmediate: true
+    initdb:
+      database: postgres
+      owner: postgres
+  plugins:
+  - name: barman-cloud.cloudnative-pg.io
+    enabled: true
+    isWALArchiver: true
+    parameters:
+      barmanObjectName: kitos-restore-backup-store
   managed:
     roles:
     - name: kitos
@@ -52,10 +56,3 @@ spec:
       createdb: true
       passwordSecret:
         name: db-role-secret-pubsub
-  externalClusters:
-  - name: origin
-    plugin:
-      name: barman-cloud.cloudnative-pg.io
-      parameters:
-        barmanObjectName: kitos-restore-recovery-store
-        serverName: kitos
