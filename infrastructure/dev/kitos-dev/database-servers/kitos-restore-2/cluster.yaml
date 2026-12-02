@@ -27,10 +27,9 @@ spec:
   storage:
     size: 20Gi
   bootstrap:
-    recovery:
-      source: origin
-      recoveryTarget:
-        targetTime: 2026-12-02T00:00:07.0000000Z
+    initdb:
+      database: postgres
+      owner: postgres
   managed:
     roles:
     - name: kitos
@@ -39,22 +38,9 @@ spec:
       createdb: true
       passwordSecret:
         name: db-role-secret-kitos
-    - name: hangfire
-      ensure: present
-      login: true
-      createdb: true
-      passwordSecret:
-        name: db-role-secret-hangfire
     - name: pubsub
       ensure: present
       login: true
       createdb: true
       passwordSecret:
         name: db-role-secret-pubsub
-  externalClusters:
-  - name: origin
-    plugin:
-      name: barman-cloud.cloudnative-pg.io
-      parameters:
-        barmanObjectName: kitos-restore-2-recovery-store
-        serverName: kitos

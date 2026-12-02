@@ -3,8 +3,6 @@ kind: Kustomization
 resources:
 - cluster.yaml
 - scheduled-backup.yaml
-- recovery-object-store.yaml
 - network-policy.yaml
 - databases/dev-db
-- databases/hangfire-dev-db
 - databases/pubsub-dev-db
