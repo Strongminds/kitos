@@ -5,5 +5,4 @@ resources:
 - scheduled-backup.yaml
 - object-store.yaml
 - network-policy.yaml
-- databases/hangfire-dev-db
 - databases/pubsub-dev-db

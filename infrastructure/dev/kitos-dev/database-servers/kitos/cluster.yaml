@@ -38,12 +38,6 @@ spec:
       barmanObjectName: kitos-backup-store
   managed:
     roles:
-    - name: hangfire
-      ensure: present
-      login: true
-      createdb: true
-      passwordSecret:
-        name: db-role-secret-hangfire
     - name: pubsub
       ensure: present
       login: true
