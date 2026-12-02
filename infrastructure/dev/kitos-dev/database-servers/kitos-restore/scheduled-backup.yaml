@@ -1,0 +1,18 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  annotations:
+    easyhosting.io/database-catalog: '[{"DatabaseId":"95e043c9-1b4a-4a94-9133-754c3c4b5a33","Name":"hangfire-dev-db","DatabaseName":"hangfire-dev-db","OwnerRoleName":"hangfire","Type":0},{"DatabaseId":"ab9f4be7-ca33-414f-901b-43b0a4443f4c","Name":"pubsub-dev-db","DatabaseName":"pubsub-dev-db","OwnerRoleName":"pubsub","Type":0}]'
+  labels:
+    app.kubernetes.io/managed-by: easyhosting
+    easyhosting.io/resource-kind: database-server
+    easyhosting.io/resource-id: bb36eb8d44b7449bb7b2fcc5e1d6a075
+    easyhosting.io/application-id: kitos-dev
+  name: kitos-restore-daily
+  namespace: kitos-dev
+spec:
+  schedule: 0 0 0 * * *
+  cluster:
+    name: kitos-restore
+  backupOwnerReference: cluster
+  suspend: true
