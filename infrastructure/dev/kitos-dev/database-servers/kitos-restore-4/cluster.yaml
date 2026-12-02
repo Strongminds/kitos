@@ -30,11 +30,3 @@ spec:
     initdb:
       database: postgres
       owner: postgres
-  managed:
-    roles:
-    - name: pubsub
-      ensure: present
-      login: true
-      createdb: true
-      passwordSecret:
-        name: db-role-secret-pubsub
