@@ -95,6 +95,28 @@ To replay: inspect the retained failure, correct availability/mapping/opt-in pro
 
 `DeploymentScripts/TestExternalUserDeletion.ps1` enqueues a synthetic deletion directly in Hangfire using built KITOS assemblies and the application database SSO identity lookup. It bypasses HTTP and does not verify the receiver certificate handshake. Verify pending items through the internal API and inspect failed jobs separately. PubSub is outside this flow.
 
+### Seed pending deletions for local review
+
+Run [New-MockExternalUserChanges.ps1](../../../DeploymentScripts/New-MockExternalUserChanges.ps1) from the repository root with PowerShell 7 or later and `psql` on your PATH. Use a migrated local KITOS PostgreSQL database.
+
+```powershell
+pwsh -File ./DeploymentScripts/New-MockExternalUserChanges.ps1
+```
+
+The script uses the organization marked as default in the connected database, which is **Fælles Kommune** in a freshly seeded developer database. Pass `-OrganizationUuid <uuid>` to choose a specific organization or if the database lacks a unique default. The target needs an active local administrator and at least one IT system usage, IT contract, organization unit, and data processing registration, with an available role for each entity type. The script takes the database connection from `-KitosConnectionString`, `ConnectionStrings__KitosContext`, or `ConnectionStrings.KitosContext` in `Presentation.Web/appsettings.json`, in that order.
+
+Each run creates three fresh users, their SSO identities, and their pending deletion records in one transaction. The script uses the first entity by ID and the first available role by priority and ID for each entity type. It prints the generated emails, user UUIDs, SSO UUIDs, and change UUIDs.
+
+| Email prefix | Access |
+| --- | --- |
+| `fk-change-mock-01-` | System module administrator and one role on each of the four entity types |
+| `fk-change-mock-02-` | Contract module administrator and one role on each of the four entity types |
+| `fk-change-mock-03-` | Basic organization membership, which KITOS requires to apply a deletion |
+
+The script enables the local FK Organisation users connection flag when needed. Sign in as a local administrator and open **Import → Brugere → Via FK Organisation → Brugerændringer**. In **Afventer**, use the printed emails to identify the new batch and test applying or dismissing changes.
+
+Direct database seeding starts at the administrator review stage and skips event delivery, Hangfire, and ingestion. Use `TestExternalUserDeletion.ps1` to exercise processing from the Hangfire queue.
+
 ### Ordered cutover and rollback
 
 These legacy-backlog steps apply only if an earlier experimental RabbitMQ version was deployed. Otherwise configure the direct callback and verify acceptance without a legacy migration.
