@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Core.Abstractions.Types;
 using Core.ApplicationServices.Model.SystemUsage.Write;
 using Core.DomainModel.ItContract;
@@ -26,6 +27,49 @@ namespace Tests.Unit.Core.Model
                 Id = A<int>(),
                 OrganizationId = A<int>()
             };
+        }
+
+        [Fact]
+        public void UpdateCriticalityNote_Enforces_Maximum_Length()
+        {
+            var note = new string('a', ItSystemUsage.CriticalityNoteMaxLength);
+
+            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            Assert.NotNull(_sut.CriticalityFieldsLastChanged);
+
+            var result = _sut.UpdateCriticalityNote(note + "a");
+
+            Assert.Equal(OperationFailure.BadInput, result.Value.FailureType);
+            Assert.Equal(note, _sut.CriticalityNote);
+        }
+
+        [Fact]
+        public void UpdateCriticalityNote_UpdatesCriticalityFieldsLastChanged_WhenCleared()
+        {
+            Assert.True(_sut.UpdateCriticalityNote(A<string>()).IsNone);
+            var beforeChange = GetCriticalityTimestampAfterClockAdvances();
+
+            var result = _sut.UpdateCriticalityNote(null);
+
+            Assert.True(result.IsNone);
+            Assert.Null(_sut.CriticalityNote);
+            AssertCriticalityFieldsLastChanged(beforeChange);
+        }
+
+        [Theory]
+        [InlineData("Existing note")]
+        [InlineData(null)]
+        public void UpdateCriticalityNote_PreservesCriticalityFieldsLastChanged_WhenUnchanged(string? note)
+        {
+            _sut.UpdateIsBusinessCritical(DataOptions.YES);
+            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            var beforeChange = GetCriticalityTimestampAfterClockAdvances();
+
+            var result = _sut.UpdateCriticalityNote(note);
+
+            Assert.True(result.IsNone);
+            Assert.Equal(note, _sut.CriticalityNote);
+            AssertCriticalityFieldsLastChanged(beforeChange, false);
         }
 
         [Fact]
@@ -1605,6 +1649,13 @@ namespace Tests.Unit.Core.Model
         public void UpdateTechnicalSystemTypes_Throws_WhenNull()
         {
             Assert.Throws<ArgumentNullException>(() => _sut.UpdateTechnicalSystemTypes(null));
+        }
+
+        private DateTime GetCriticalityTimestampAfterClockAdvances()
+        {
+            var timestamp = Assert.IsType<DateTime>(_sut.CriticalityFieldsLastChanged);
+            Assert.True(SpinWait.SpinUntil(() => DateTime.UtcNow > timestamp, TimeSpan.FromSeconds(1)));
+            return timestamp;
         }
 
         private void AssertCriticalityFieldsLastChanged(DateTime? beforeChange, bool expectChange = true)

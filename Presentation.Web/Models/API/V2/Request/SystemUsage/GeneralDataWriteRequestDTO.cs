@@ -87,6 +87,12 @@ namespace Presentation.Web.Models.API.V2.Request.SystemUsage
         [SupplierField]
         public SimpleLinkDTO? CriticalityLevelDocumentation { get; set; }
         /// <summary>
+        /// Note about the criticality of this system usage.
+        /// Max length: 1000
+        /// </summary>
+        [MaxLength(ItSystemUsage.CriticalityNoteMaxLength)]
+        public string? CriticalityNote { get; set; }
+        /// <summary>
         /// The general purpose of this system usage.
         /// Max length: 1000
         /// </summary>

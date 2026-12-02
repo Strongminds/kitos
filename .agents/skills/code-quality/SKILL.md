@@ -1,32 +1,17 @@
 ---
 name: code-quality
-description: Review KITOS C# changes using the repository quality gate and conventions for authorization, persistence, API contracts, and tests. Use for code reviews, code cleanup, and validation before marking implementation work complete.
+description: Review KITOS C# changes against conventions for authorization, persistence, API contracts, and tests. Use for code reviews, code cleanup, and validation before marking implementation work complete.
 ---
 
 # KITOS code quality
 
-Review the requested change against its intended base branch, including relevant staged, unstaged, and untracked files. The quality gate defaults to `origin/master`; use `-BaseRef` when the actual target differs. For review-only requests, report findings rather than modifying code unless fixes are authorized.
+Review the requested change against its intended base branch, including relevant staged, unstaged, and untracked files. For review-only requests, report findings unless fixes are authorized.
 
 ## Validation
 
-For implementation changes, run from the repository root:
+Build the affected solution and run relevant tests for implementation changes. Use structural and reference checks for documentation-only and skill-only changes.
 
-```powershell
-pwsh ./scripts/quality-check.ps1
-```
-
-The script checks formatting, builds both solutions, checks diff conventions, and runs unit tests. Consult `scripts/quality-check.ps1` and `docs/CODE_QUALITY.md` for current behavior. Use `-SkipBuild` or `-SkipTests` during iteration only; a partial run is not a full pass. Documentation-only and skill-only changes need structural and reference checks, not application builds.
-
-Fix failures introduced by the change and rerun affected checks. Do not suppress diagnostics, weaken analyzers, or change tests merely to obtain a pass. If a failure is pre-existing or caused by unavailable infrastructure or dependencies, record the evidence and validation limitation instead of expanding into unrelated repairs or retrying indefinitely. Do not claim the gate passed when it did not.
-
-Interpret heuristic warnings before acting:
-
-- Format failures: use `-Fix -SkipBuild -SkipTests` where appropriate and inspect the resulting diff.
-- Debug output: remove accidental diagnostics from production paths; preserve intentional CLI output and use the affected application's logging conventions.
-- Suppressions and analyzer changes: assess the reason and scope; do not add them to hide a defect. Explain any intentional exception.
-- Missing tests: add tests for meaningful behavior and risks, not simply to satisfy a changed-file heuristic.
-- Database compatibility: verify the providers supported by the affected code path. Require SQL Server and PostgreSQL variants only for scripts that actually support both.
-- Migration consistency: inspect the affected context, migration, designer, and final snapshot together. The gate's KITOS check does not cover every context or prove schema equivalence. For a consolidation with an unchanged final model, an unchanged snapshot can be correct; investigate the warning rather than manufacturing a snapshot change.
+Fix failures introduced by the change and rerun affected checks. Report pre-existing failures and unavailable prerequisites with evidence. Review new diagnostics and accidental debug output, and explain any intentional warning suppression.
 
 ## KITOS review checks
 

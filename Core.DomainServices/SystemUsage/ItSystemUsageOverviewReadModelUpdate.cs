@@ -110,6 +110,7 @@ namespace Core.DomainServices.SystemUsage
             destination.SystemUsageCriticalityLevelName = source.SystemUsageCriticalityLevel?.Name;
             destination.CriticalityLevelDocumentationUrl = source.CriticalityLevelDocumentationUrl;
             destination.CriticalityLevelDocumentationName = source.CriticalityLevelDocumentationName;
+            destination.CriticalityNote = source.CriticalityNote;
             destination.IsDataProcessingAgreementRequired = source.IsDataProcessingAgreementRequired;
 
             var interfaces = source.GetExposedInterfaces().ToList();

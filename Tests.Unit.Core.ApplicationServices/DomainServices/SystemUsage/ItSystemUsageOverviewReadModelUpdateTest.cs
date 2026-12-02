@@ -317,6 +317,7 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
                 },
             };
 
+            systemUsage.UpdateCriticalityNote(A<string>());
             systemUsage.UpdateRiskAssessment(RiskAssessmentConducted.Yes);
             systemUsage.UpdateRiskAssessmentDate(A<DateTime>());
             systemUsage.UpdateRiskAssessmentDocumentation(A<string>(), A<string>());
@@ -420,6 +421,7 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             Assert.Equal(systemUsage.WebAccessibilityNotes, readModel.WebAccessibilityNotes);
             Assert.Equal(systemUsage.IsSociallyCritical, readModel.IsSociallyCritical);
             Assert.Equal(systemUsage.CriticalityFieldsLastChanged, readModel.CriticalityFieldsLastChanged);
+            Assert.Equal(systemUsage.CriticalityNote, readModel.CriticalityNote);
             Assert.Equal(systemUsage.SystemUsageCriticalityLevel?.Uuid, readModel.SystemUsageCriticalityLevelUuid);
             Assert.Equal(systemUsage.SystemUsageCriticalityLevel?.Name, readModel.SystemUsageCriticalityLevelName);
             Assert.Equal(string.Join(", ", systemUsage.TechnicalSystemTypes.Select(x => x.Name)), readModel.TechnicalSystemTypeNamesAsCsv);

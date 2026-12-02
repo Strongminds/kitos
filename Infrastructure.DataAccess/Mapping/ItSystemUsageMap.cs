@@ -115,6 +115,7 @@ namespace Infrastructure.DataAccess.Mapping
             builder.HasIndex(x => x.LinkToDirectoryUrlName).HasDatabaseName("ItSystemUsage_Index_LinkToDirectoryUrlName");
 
             builder.HasIndex(x => x.LifeCycleStatus).HasDatabaseName("ItSystemUsage_Index_LifeCycleStatus");
+            builder.Property(x => x.CriticalityNote).HasMaxLength(ItSystemUsage.CriticalityNoteMaxLength);
 
             builder.Property(x => x.CriticalityFieldsLastChanged);
 

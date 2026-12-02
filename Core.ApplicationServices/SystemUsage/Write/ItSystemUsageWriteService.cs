@@ -720,6 +720,7 @@ namespace Core.ApplicationServices.SystemUsage.Write
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.BusinessCritical, (systemUsage, businessCritical) => systemUsage.UpdateIsBusinessCritical(businessCritical)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.SystemUsageCriticalityLevelUuid, UpdateSystemUsageCriticalityLevel))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.CriticalityLevelDocumentation, (systemUsage, newLink) => UpdateCriticalityLevelDocumentation(systemUsage, newLink)))
+                .Bind(usage => usage.WithOptionalUpdate(generalProperties.CriticalityNote, (systemUsage, note) => systemUsage.UpdateCriticalityNote(note)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.Purpose, (systemUsage, newPurpose) => systemUsage.UpdateGeneralPurpose(newPurpose)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.TechnicalSystemTypeUuids, UpdateTechnicalSystemTypes))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.HostedAt, (systemUsage, hostedAt) => systemUsage.HostedAt = hostedAt))

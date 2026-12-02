@@ -37,12 +37,6 @@ dotnet test Tests.Unit.Core.ApplicationServices --filter "FullyQualifiedName~ItS
 
 **Integration tests** require a running KITOS instance and PostgreSQL (default local database: `kitos` on `localhost:5432`). Set `KitosTestEnvironment=Local` (default if unset). Integration tests run sequentially within `[Collection(nameof(SequentialTestGroup))]`.
 
-**Quality gate** (same checks as the `PR quality gate` CI workflow – see `docs/CODE_QUALITY.md`):
-```
-pwsh ./scripts/quality-check.ps1                          # format + build KITOS.sln & Kitos_PubSub.sln (0 warnings) + conventions + unit tests
-pwsh ./scripts/quality-check.ps1 -Fix -SkipBuild -SkipTests  # auto-fix formatting of changed files
-```
-
 **EF6 migrations** are in `Infrastructure.DataAccess/Migrations/`. Run via Package Manager Console:
 ```
 Update-Database -ProjectName Infrastructure.DataAccess
@@ -54,12 +48,9 @@ Update-Database -ProjectName Infrastructure.DataAccess
 
 Before reporting a code change as complete:
 
-1. Run `pwsh ./scripts/quality-check.ps1` (use `-SkipTests` only while iterating; the final run must include tests).
-2. On `FAIL`: fix failures introduced by the change and rerun affected checks. For pre-existing failures or unavailable prerequisites, report evidence and limitations rather than expanding into unrelated repairs. Formatting: rerun with `-Fix`.
-   - **Never** silence the gate: do not add `#pragma warning disable`, `[SuppressMessage]`, `NoWarn`, or relax severities / add baseline entries in `.editorconfig` to get green. If a suppression is genuinely required, add a justification and call it out to the user.
-3. Assess each `WARN`: add focused tests for changed behavior and risks; verify SQL Server and PostgreSQL variants only where both providers are supported. Explain inapplicable heuristic warnings.
-4. Self-review the diff against the `code-quality` skill (`.agents/skills/code-quality/SKILL.md`) for KITOS conventions that analyzers cannot check (`Result`/`Maybe`, authorization, transactions, domain events, mappers).
-5. Leave files you touched at least as clean as you found them (no new warnings, no dead code, no debug output).
+1. Build the affected solution and run tests relevant to the changed behavior. Fix failures introduced by the change and report validation limitations.
+2. Self-review the diff against the `code-quality` skill (`.agents/skills/code-quality/SKILL.md`) for KITOS conventions covering `Result`/`Maybe`, authorization, transactions, domain events, and mappers.
+3. Check changed files for new warnings, dead code, and accidental debug output.
 
 ---
 

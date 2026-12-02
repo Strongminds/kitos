@@ -99,6 +99,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(itSystemUsage.IsSociallyCritical?.ToYesNoDontKnowChoice(), dto.General.IsSociallyCritical);
             AssertYesNoDontKnow(dto.General.IsBusinessCritical, itSystemUsage.isBusinessCritical);
             Assert.Equal(itSystemUsage.CriticalityFieldsLastChanged, dto.General.CriticalityFieldsLastChanged);
+            Assert.Equal(itSystemUsage.CriticalityNote, dto.General.CriticalityNote);
             AssertHostedAt(dto.General.HostedAt, itSystemUsage.HostedAt);
         }
 
@@ -728,6 +729,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             itSystemUsage.LastWebAccessibilityCheck = A<DateTime>();
             itSystemUsage.WebAccessibilityNotes = A<string>();
             itSystemUsage.UpdateIsBusinessCritical(A<DataOptions>());
+            itSystemUsage.UpdateCriticalityNote(A<string>());
 
         }
 

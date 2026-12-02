@@ -35,6 +35,7 @@ namespace Core.DomainModel.ItSystemUsage
     {
         public const int LongProperyMaxLength = 200;
         public const int PurposeMaxLength = 1000;
+        public const int CriticalityNoteMaxLength = 1000;
         public const int DefaultMaxLength = 100;
         public const int LinkNameMaxLength = 150;
 
@@ -268,6 +269,7 @@ namespace Core.DomainModel.ItSystemUsage
 
         public string CriticalityLevelDocumentationUrl { get; set; }
         public string CriticalityLevelDocumentationName { get; set; }
+        public string CriticalityNote { get; private set; }
 
         public virtual ItSystemCategories ItSystemCategories { get; set; }
 
@@ -299,6 +301,20 @@ namespace Core.DomainModel.ItSystemUsage
         private void SetCriticalityFieldsLastChanged()
         {
             CriticalityFieldsLastChanged = DateTime.UtcNow;
+        }
+
+        public Maybe<OperationError> UpdateCriticalityNote(string note)
+        {
+            if (note is { Length: > CriticalityNoteMaxLength })
+                return new OperationError($"Criticality note exceeds the maximum length of {CriticalityNoteMaxLength} characters.", OperationFailure.BadInput);
+
+            if (note != CriticalityNote)
+            {
+                CriticalityNote = note;
+                SetCriticalityFieldsLastChanged();
+            }
+
+            return Maybe<OperationError>.None;
         }
 
         public void UpdateCriticalityLevelDocumentationUrl(string value)

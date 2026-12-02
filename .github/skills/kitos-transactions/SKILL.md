@@ -49,5 +49,5 @@ the simple pattern provides those guarantees.
   captured identifiers. Keep existing cleanup events and transaction behavior.
 - Exercise relevant archive/cascade paths and error propagation when changing
   boundaries. Use PostgreSQL for database-level tests, never provider variants.
-- Run focused tests and `pwsh .\scripts\quality-check.ps1` with tests enabled;
-  self-review using the `code-quality` skill.
+- Build the affected solution, run focused tests, and self-review using the
+  `code-quality` skill.

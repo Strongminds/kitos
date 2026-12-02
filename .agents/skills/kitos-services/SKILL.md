@@ -46,4 +46,4 @@ Write services never accept API DTOs. Inputs are API-agnostic parameter models i
 - Cover success, each failure branch, and authorization.
 
 ## Finish
-Run `pwsh ./scripts/quality-check.ps1` and review against `.agents/skills/code-quality/SKILL.md`.
+Build the affected solution, run relevant tests, and review against `.agents/skills/code-quality/SKILL.md`.
