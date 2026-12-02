@@ -1,12 +1,14 @@
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
   labels:
     app.kubernetes.io/managed-by: easyhosting
-    easyhosting.io/resource-kind: database-server
-    easyhosting.io/resource-id: b8616e59539544e298120292ca442d46
+    easyhosting.io/resource-kind: database-server-recovery
+    easyhosting.io/resource-id: 025b5aba52024d80a78d4b4fdcc9d2bf
     easyhosting.io/application-id: kitos-dev
-  name: kitos-backup-store
+  name: kitos-restore-recovery-store
   namespace: kitos-dev
 spec:
   configuration:
@@ -21,4 +23,3 @@ spec:
         name: easyhosting-postgres-backup-credentials-5732b7b5-70e3-4aa4-b879-4fa9d7f6e76a
     wal:
       compression: gzip
-  retentionPolicy: 31d

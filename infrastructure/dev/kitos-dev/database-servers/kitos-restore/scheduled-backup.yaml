@@ -1,0 +1,20 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  annotations:
+    easyhosting.io/database-catalog: '[{"DatabaseId":"6432636e-7cff-43aa-92b9-407b899cc4f8","Name":"dev-db","DatabaseName":"dev-db","OwnerRoleName":"kitos","Type":0},{"DatabaseId":"9c8eb057-c370-467f-b31d-6c4a60f5687b","Name":"hangfire-dev-db","DatabaseName":"hangfire-dev-db","OwnerRoleName":"hangfire","Type":0},{"DatabaseId":"415f0de5-cbcc-44af-9b85-199cbb53d59e","Name":"pubsub-dev-db","DatabaseName":"pubsub-dev-db","OwnerRoleName":"pubsub","Type":0}]'
+  labels:
+    app.kubernetes.io/managed-by: easyhosting
+    easyhosting.io/resource-kind: database-server
+    easyhosting.io/resource-id: 025b5aba52024d80a78d4b4fdcc9d2bf
+    easyhosting.io/application-id: kitos-dev
+  name: kitos-restore-daily
+  namespace: kitos-dev
+spec:
+  schedule: 0 0 0 * * *
+  cluster:
+    name: kitos-restore
+  backupOwnerReference: cluster
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

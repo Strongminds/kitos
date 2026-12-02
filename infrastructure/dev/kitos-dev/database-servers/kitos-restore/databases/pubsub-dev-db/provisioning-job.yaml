@@ -2,16 +2,16 @@ apiVersion: batch/v1
 kind: Job
 metadata:
   annotations:
-    easyhosting.io/display-name: hangfire-dev-db
-    easyhosting.io/manifest-path: infrastructure/dev/kitos-dev/database-servers/kitos/databases/hangfire-dev-db/provisioning-job.yaml
+    easyhosting.io/display-name: pubsub-dev-db
+    easyhosting.io/manifest-path: infrastructure/dev/kitos-dev/database-servers/kitos-restore/databases/pubsub-dev-db/provisioning-job.yaml
     argocd.argoproj.io/sync-wave: "1"
   labels:
     app.kubernetes.io/managed-by: easyhosting
     easyhosting.io/resource-kind: database-provisioning
-    easyhosting.io/resource-id: a6f89a1489cd42b8b951d3ce1b307276
-    easyhosting.io/database-server-id: b8616e59539544e298120292ca442d46
+    easyhosting.io/resource-id: 415f0de5cbcc44af9b85199cbb53d59e
+    easyhosting.io/database-server-id: 025b5aba52024d80a78d4b4fdcc9d2bf
     easyhosting.io/application-id: kitos-dev
-  name: provision-database-a6f89a1489cd42b8b951d3ce1b307276
+  name: provision-database-415f0de5cbcc44af9b85199cbb53d59e
   namespace: kitos-dev
 spec:
   activeDeadlineSeconds: 900
@@ -21,7 +21,7 @@ spec:
       labels:
         app.kubernetes.io/managed-by: easyhosting
         easyhosting.io/resource-kind: database-provisioning
-        easyhosting.io/resource-id: a6f89a1489cd42b8b951d3ce1b307276
+        easyhosting.io/resource-id: 415f0de5cbcc44af9b85199cbb53d59e
     spec:
       containers:
       - args:
@@ -50,21 +50,21 @@ spec:
         - -ec
         env:
         - name: PGHOST
-          value: kitos-rw
+          value: kitos-restore-rw
         - name: PGDATABASE
           value: postgres
         - name: PGUSER
           valueFrom:
             secretKeyRef:
               key: username
-              name: db-role-secret-hangfire
+              name: db-role-secret-pubsub
         - name: PGPASSWORD
           valueFrom:
             secretKeyRef:
               key: password
-              name: db-role-secret-hangfire
+              name: db-role-secret-pubsub
         - name: TARGET_DATABASE
-          value: hangfire-dev-db
+          value: pubsub-dev-db
         image: ghcr.io/cloudnative-pg/postgresql:17
         name: provision-database
       restartPolicy: Never
