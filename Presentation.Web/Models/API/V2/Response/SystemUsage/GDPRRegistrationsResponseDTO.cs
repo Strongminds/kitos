@@ -10,7 +10,10 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
 {
     public class GDPRRegistrationsResponseDTO
     {
-        /// <summary>Optional. No or null clears all deletion details. Populated details require IndividualRecords or BulkDeletion.</summary>
+        /// <summary>
+        /// The stored capability. Personal data deletion details can be populated for any capability, including No or null.
+        /// In a PATCH request, omitting a personal data deletion field preserves its stored value. Sending explicit null clears only that field.
+        /// </summary>
         public PersonalDataDeletionCapabilityChoice? PersonalDataDeletionCapability { get; set; }
         public PersonalDataDeletionMethodChoice? PersonalDataDeletionMethod { get; set; }
         public IdentityNamePairResponseDTO? PersonalDataDeletionDeadlineType { get; set; }
