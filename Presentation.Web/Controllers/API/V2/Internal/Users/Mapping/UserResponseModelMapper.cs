@@ -62,7 +62,7 @@ namespace Presentation.Web.Controllers.API.V2.Internal.Users.Mapping
         }
 
         public UserDeletionReviewResponseDTO ToUserDeletionReviewResponseDTO(UserDeletionReviewResult review) =>
-            new(review.Users.Select(MapDeletionReviewUser).ToArray(), review.MissingUserUuids);
+            new(review.Users.Select(MapDeletionReviewUser).ToArray(), review.MissingUserUuids.ToArray());
 
         private static UserDeletionReviewUserResponseDTO MapDeletionReviewUser(UserDeletionReview user) =>
             new(user.UserUuid, user.DisplayName, MapAssignments(user.UnitRights), MapAssignments(user.SystemRights),

@@ -1,21 +1,20 @@
 using System;
-using System.Collections.Generic;
 
 namespace Presentation.Web.Models.API.V2.Internal.Response.User;
 
 /// <param name="Users">Organization members found, including users with no assignments.</param>
 /// <param name="MissingUserUuids">Requested UUIDs that do not identify a current member of the organization.</param>
 public record UserDeletionReviewResponseDTO(
-    IReadOnlyList<UserDeletionReviewUserResponseDTO> Users,
-    IReadOnlyList<Guid> MissingUserUuids);
+    UserDeletionReviewUserResponseDTO[] Users,
+    Guid[] MissingUserUuids);
 
 public record UserDeletionReviewUserResponseDTO(
     Guid UserUuid,
     string DisplayName,
-    IReadOnlyList<UserDeletionReviewAssignmentResponseDTO> UnitRights,
-    IReadOnlyList<UserDeletionReviewAssignmentResponseDTO> SystemRights,
-    IReadOnlyList<UserDeletionReviewAssignmentResponseDTO> ContractRights,
-    IReadOnlyList<UserDeletionReviewAssignmentResponseDTO> DataProcessingRights);
+    UserDeletionReviewAssignmentResponseDTO[] UnitRights,
+    UserDeletionReviewAssignmentResponseDTO[] SystemRights,
+    UserDeletionReviewAssignmentResponseDTO[] ContractRights,
+    UserDeletionReviewAssignmentResponseDTO[] DataProcessingRights);
 
 /// <param name="EntityUuid">The UUID of the entity on which the role is assigned.</param>
 /// <param name="EntityName">The name of the entity on which the role is assigned.</param>
