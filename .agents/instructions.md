@@ -59,7 +59,7 @@ Before reporting a code change as complete:
    - **Never** silence the gate: do not add `#pragma warning disable`, `[SuppressMessage]`, `NoWarn`, or relax severities / add baseline entries in `.editorconfig` to get green. If a suppression is genuinely required, add a justification and call it out to the user.
 3. Assess each `WARN`: add focused tests for changed behavior and risks; verify SQL Server and PostgreSQL variants only where both providers are supported. Explain inapplicable heuristic warnings.
 4. Self-review the diff against the `code-quality` skill (`.agents/skills/code-quality/SKILL.md`) for KITOS conventions that analyzers cannot check (`Result`/`Maybe`, authorization, transactions, domain events, mappers).
-5. Leave files you touched at least as clean as you found them (no new warnings, no dead code, no debug output).
+5. Leave files you touched at least as clean as you found them (no new warnings, no dead code, no debug output). Fix small, related issues in those files when you can preserve existing behavior. For example, reuse a named constant for literals that represent the same rule, and rename the constant to reflect its shared purpose.
 
 ---
 
@@ -105,6 +105,10 @@ There are **Global** option types (system-wide, managed by global admins) and **
 ---
 
 ## Key Conventions
+
+### Synchronous by default
+
+Use synchronous methods for KITOS work that runs synchronously, including services, repositories, and Hangfire jobs. Choose a synchronous entry point when the framework supports one. Use async when a dependency genuinely requires asynchronous I/O or when an existing contract requires an awaitable return type. Keep any completed-task adapter at that contract boundary.
 
 ### Error handling: `Result` and `Maybe` monads
 

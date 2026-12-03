@@ -18,6 +18,7 @@ namespace Infrastructure.Services.BackgroundJobs
         Task LaunchPurgeDuplicatedReadModelUpdates(CancellationToken token);
         Task LaunchUpdateStaleSystemUsageRmAsync(CancellationToken token = default);
         Task LaunchPurgeOrphanedHangfireJobs(CancellationToken token);
+        void LaunchDeactivateExpiredAdvices(CancellationToken token);
         Task LaunchUpdateItContractOverviewReadModels(CancellationToken token = default);
         Task LaunchUpdateStaleContractRmAsync(CancellationToken token = default);
         Task LaunchUpdateFkOrgSync(CancellationToken token = default);

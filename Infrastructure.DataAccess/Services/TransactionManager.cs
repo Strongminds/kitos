@@ -1,5 +1,7 @@
 ﻿using System;
+using System.Data;
 using Infrastructure.Services.DataAccess;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.DataAccess.Services
 {
@@ -14,12 +16,25 @@ namespace Infrastructure.DataAccess.Services
 
         public IDatabaseTransaction Begin()
         {
+            return BeginTransaction(null);
+        }
+
+        public IDatabaseTransaction Begin(IsolationLevel isolationLevel)
+        {
+            return BeginTransaction(isolationLevel);
+        }
+
+        private IDatabaseTransaction BeginTransaction(IsolationLevel? isolationLevel)
+        {
             var currentTransaction = _context.Database.CurrentTransaction;
             if (currentTransaction != null)
             {
                 return new WithinAmbienTransaction();
             }
-            return new DatabaseTransaction(_context.Database.BeginTransaction());
+            var transaction = isolationLevel.HasValue
+                ? _context.Database.BeginTransaction(isolationLevel.Value)
+                : _context.Database.BeginTransaction();
+            return new DatabaseTransaction(transaction);
         }
 
         public void Dispose()

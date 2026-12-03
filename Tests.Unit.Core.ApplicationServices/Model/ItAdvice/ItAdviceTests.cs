@@ -53,6 +53,16 @@ namespace Tests.Unit.Core.Model.ItAdvice
         }
 
 
+        [Fact]
+        public void Deactivate_ClearsActiveFlag()
+        {
+            _sut.IsActive = true;
+
+            _sut.Deactivate();
+
+            Assert.False(_sut.IsActive);
+        }
+
         private AdviceSent createAdviceSent(Advice advice)
         {
             return new AdviceSent

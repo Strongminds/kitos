@@ -25,6 +25,7 @@ namespace Core.BackgroundJobs.Services
         private readonly PurgeDuplicatePendingReadModelUpdates _purgeDuplicatePendingReadModelUpdates;
         private readonly ScheduleUpdatesForItSystemUsageReadModelsWhichChangesActiveState _scheduleUpdatesForItSystemUsageReadModelsWhichChangesActive;
         private readonly PurgeOrphanedHangfireJobs _purgeOrphanedHangfireJobs;
+        private readonly DeactivateExpiredAdvices _deactivateExpiredAdvices;
         private readonly RebuildItContractOverviewReadModelsBatchJob _rebuildItContractOverviewReadModelsBatchJob;
         private readonly ScheduleItContractOverviewReadModelUpdates _scheduleItContractOverviewReadModelUpdates;
         private readonly RebuildItContractSupplierOverviewReadModelsBatchJob _rebuildItContractSupplierOverviewReadModelsBatchJob;
@@ -46,12 +47,13 @@ namespace Core.BackgroundJobs.Services
             PurgeDuplicatePendingReadModelUpdates purgeDuplicatePendingReadModelUpdates,
             ScheduleUpdatesForItSystemUsageReadModelsWhichChangesActiveState scheduleUpdatesForItSystemUsageReadModelsWhichChangesActive,
             PurgeOrphanedHangfireJobs purgeOrphanedHangfireJobs,
+            DeactivateExpiredAdvices deactivateExpiredAdvices,
             RebuildItContractOverviewReadModelsBatchJob rebuildItContractOverviewReadModelsBatchJob,
             ScheduleItContractOverviewReadModelUpdates scheduleItContractOverviewReadModelUpdates,
             RebuildItContractSupplierOverviewReadModelsBatchJob rebuildItContractSupplierOverviewReadModelsBatchJob,
             ScheduleItContractSupplierOverviewReadModelUpdates scheduleItContractSupplierOverviewReadModelUpdates,
             ScheduleUpdatesForItContractOverviewReadModelsWhichChangesActiveState contractOverviewReadModelsWhichChangesActiveState,
-            ScheduleFkOrgUpdatesBackgroundJob scheduleFkOrgUpdatesBackgroundJob, 
+            ScheduleFkOrgUpdatesBackgroundJob scheduleFkOrgUpdatesBackgroundJob,
             ScheduleUpdatesForDataProcessingRegistrationOverviewReadModelsWhichChangesActiveState scheduleUpdatesForDataProcessingRegistrationOverviewReadModelsWhichChangesActiveState,
             CreateInitialPublicMessages createInitialPublicMessages,
             CreateMainPublicMessage createMainPublicMessage)
@@ -66,6 +68,7 @@ namespace Core.BackgroundJobs.Services
             _purgeDuplicatePendingReadModelUpdates = purgeDuplicatePendingReadModelUpdates;
             _scheduleUpdatesForItSystemUsageReadModelsWhichChangesActive = scheduleUpdatesForItSystemUsageReadModelsWhichChangesActive;
             _purgeOrphanedHangfireJobs = purgeOrphanedHangfireJobs;
+            _deactivateExpiredAdvices = deactivateExpiredAdvices;
             _rebuildItContractOverviewReadModelsBatchJob = rebuildItContractOverviewReadModelsBatchJob;
             _scheduleItContractOverviewReadModelUpdates = scheduleItContractOverviewReadModelUpdates;
             _rebuildItContractSupplierOverviewReadModelsBatchJob = rebuildItContractSupplierOverviewReadModelsBatchJob;
@@ -158,6 +161,24 @@ namespace Core.BackgroundJobs.Services
             await Launch(_purgeOrphanedHangfireJobs, token);
         }
 
+        public void LaunchDeactivateExpiredAdvices(CancellationToken token)
+        {
+            var jobId = _deactivateExpiredAdvices.Id;
+
+            LogJobStarted(jobId);
+            try
+            {
+                token.ThrowIfCancellationRequested();
+                var result = _deactivateExpiredAdvices.Execute();
+                LogJobResult(jobId, result);
+            }
+            catch (Exception e)
+            {
+                LogJobException(jobId, e);
+                throw;
+            }
+        }
+
         public async Task LaunchCreatePublicMessagesTask(CancellationToken token = default)
         {
             await Launch(_createInitialPublicMessages, token);
@@ -180,7 +201,7 @@ namespace Core.BackgroundJobs.Services
             }
             catch (Exception e)
             {
-                _logger.Error(e, "Error during execution of job {jobId}", jobId);
+                LogJobException(jobId, e);
                 throw;
             }
         }
@@ -188,6 +209,11 @@ namespace Core.BackgroundJobs.Services
         private void LogJobStarted(string jobId)
         {
             _logger.Verbose("'{jobName}' STARTING", jobId);
+        }
+
+        private void LogJobException(string jobId, Exception exception)
+        {
+            _logger.Error(exception, "Error during execution of job {jobId}", jobId);
         }
 
         private void LogJobResult(string jobId, Result<string, OperationError> result)

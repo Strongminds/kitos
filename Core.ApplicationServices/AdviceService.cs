@@ -4,6 +4,7 @@ using Core.DomainModel.ItSystem;
 using Core.DomainServices;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Net.Mail;
 using System.Text;
@@ -158,11 +159,11 @@ namespace Core.ApplicationServices
 
                         if (advice.AdviceType == AdviceType.Immediate)
                         {
-                            advice.IsActive = false;
+                            advice.Deactivate();
                         }
                         else if (IsAdviceExpired(advice))
                         {
-                            advice.IsActive = false;
+                            advice.Deactivate();
                             DeleteJobFromHangfire(advice);
                         }
 
@@ -363,9 +364,32 @@ namespace Core.ApplicationServices
         public void Deactivate(Advice advice)
         {
             DeleteJobFromHangfire(advice);
-            advice.IsActive = false;
+            advice.Deactivate();
             _adviceRepository.Update(advice);
             _adviceRepository.Save();
+        }
+
+        public int DeactivateExpired()
+        {
+            // PostgreSQL rejects writes to rows changed after the read, so Hangfire can retry with the new dates.
+            using var transaction = _transactionManager.Begin(IsolationLevel.RepeatableRead);
+            var today = _operationClock.Now.Date;
+            var expiredAdvices = _adviceRepository.AsQueryable()
+                .Where(advice => advice.IsActive && advice.AdviceType == AdviceType.Repeat && advice.StopDate < today)
+                .ToList();
+
+            foreach (var advice in expiredAdvices)
+            {
+                advice.Deactivate();
+            }
+
+            if (expiredAdvices.Count > 0)
+            {
+                _adviceRepository.Save();
+            }
+
+            transaction.Commit();
+            return expiredAdvices.Count;
         }
 
         /// <summary>
