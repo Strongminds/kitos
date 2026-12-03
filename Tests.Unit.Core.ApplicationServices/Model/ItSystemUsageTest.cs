@@ -1231,6 +1231,7 @@ namespace Tests.Unit.Core.Model
             };
 
             var validity = itSystemUsage.CheckSystemValidity();
+            Assert.True(itSystemUsage.IsActiveAccordingToLifeCycle);
             Assert.True(validity.Result);
         }
 
@@ -1280,12 +1281,15 @@ namespace Tests.Unit.Core.Model
                 validity.ValidationErrors);
         }
 
-        [Fact]
-        public void Invalid_When_EndDate_Passed_And_MainContract_Is_Inactive()
+        [Theory]
+        [InlineData(null)]
+        [InlineData(LifeCycleStatusType.Pilot)]
+        public void Invalid_When_EndDate_Passed_And_MainContract_Is_Inactive(LifeCycleStatusType? status)
         {
             var itSystemUsage = new ItSystemUsage
             {
                 ExpirationDate = DateTime.UtcNow.AddDays(-1),
+                LifeCycleStatus = status,
                 MainContract = new ItContractItSystemUsage { ItContract = new ItContract { Terminated = DateTime.UtcNow.AddDays(-1) } }
             };
 
@@ -1301,15 +1305,13 @@ namespace Tests.Unit.Core.Model
                 validity.ValidationErrors);
         }
 
-        [Theory]
-        [InlineData(LifeCycleStatusType.NotInUse)]
-        [InlineData(LifeCycleStatusType.Pilot)]
-        public void Invalid_When_All_Validation_Sources_Have_Errors(LifeCycleStatusType status)
+        [Fact]
+        public void Invalid_When_All_Validation_Sources_Have_Errors()
         {
             var itSystemUsage = new ItSystemUsage
             {
                 ExpirationDate = DateTime.UtcNow.AddDays(-1),
-                LifeCycleStatus = status,
+                LifeCycleStatus = LifeCycleStatusType.NotInUse,
                 MainContract = new ItContractItSystemUsage { ItContract = new ItContract { Terminated = DateTime.UtcNow.AddDays(-1) } }
             };
 
@@ -1421,10 +1423,6 @@ namespace Tests.Unit.Core.Model
                 new List<ItSystemUsageValidationError> { ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle }
             ],
             [
-                LifeCycleStatusType.Pilot, null!,
-                new List<ItSystemUsageValidationError> { ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle }
-            ],
-            [
                 (LifeCycleStatusType?)null!, new ItContractItSystemUsage {ItContract = new ItContract {Terminated = DateTime.UtcNow.AddDays(-1)}},
                 new List<ItSystemUsageValidationError> {ItSystemUsageValidationError.MainContractNotActive}
             ],
@@ -1456,6 +1454,7 @@ namespace Tests.Unit.Core.Model
             new object[] {LifeCycleStatusType.Operational, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {LifeCycleStatusType.PhasingIn, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {LifeCycleStatusType.PhasingOut, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
+            new object[] {LifeCycleStatusType.Pilot, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {null!, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {null!, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), new ItContractItSystemUsage{ ItContract = new ItContract{ Active = true} }},
             new object[] { LifeCycleStatusType.PhasingOut, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), new ItContractItSystemUsage{ ItContract = new ItContract{ Active = true} }},
