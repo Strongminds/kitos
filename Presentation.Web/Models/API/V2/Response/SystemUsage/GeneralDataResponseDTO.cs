@@ -20,9 +20,13 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         /// </summary>
         public string? LocalCallName { get; set; }
         /// <summary>
-        /// Optional classification of the registered data
+        /// First classification of the registered data, provided for single-selection clients.
         /// </summary>
         public IdentityNamePairResponseDTO? DataClassification { get; set; }
+        /// <summary>
+        /// All classifications of the registered data.
+        /// </summary>
+        public required IEnumerable<IdentityNamePairResponseDTO> DataClassifications { get; set; }
         /// <summary>
         /// Notes relevant to the system usage within the organization
         /// </summary>

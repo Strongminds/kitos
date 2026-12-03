@@ -366,6 +366,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage
             Assert.Equal(businessType.Name, readModel.ItSystemBusinessTypeName);
             Assert.Equal(dataClassification.Uuid, readModel.ItSystemCategoriesUuid);
             Assert.Equal(dataClassification.Name, readModel.ItSystemCategoriesName);
+            Assert.Equal(dataClassification.Name, readModel.DataClassificationNamesAsCsv);
             Assert.Equal(organizationId, readModel.ItSystemRightsHolderId);
             Assert.Equal(newRightsHolder.Name, readModel.ItSystemRightsHolderName);
             Assert.Equal(newRightsHolder.Cvr, readModel.ItSystemRightsHolderCvr);

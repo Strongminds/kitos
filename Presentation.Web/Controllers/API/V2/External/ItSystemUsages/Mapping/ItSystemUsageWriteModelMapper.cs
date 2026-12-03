@@ -415,9 +415,7 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                     ? source.SystemVersion!.AsChangedValue()
                     : OptionalValueChange<string>.None,
 
-                DataClassificationUuid = rule.MustUpdate(x => x.General!.DataClassificationUuid)
-                    ? (source.DataClassificationUuid?.FromNullable() ?? Maybe<Guid>.None).AsChangedValue()
-                    : OptionalValueChange<Maybe<Guid>>.None,
+                DataClassificationUuids = MapDataClassifications(source, enforceFallbackIfNotProvided),
 
                 NumberOfExpectedUsersInterval = rule.MustUpdate(x => x.General!.NumberOfExpectedUsers)
                     ? source.NumberOfExpectedUsers?.FromNullable().Select(interval =>
@@ -522,6 +520,23 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                      LicensingAndCodeModelChoice.Proprietary => LicensingAndCodeModel.Proprietary,
                      _ => throw new ArgumentOutOfRangeException(nameof(apiModel), $"Invalid value provided for enum conversion: {apiModel}"),
                  });
+        }
+
+        private OptionalValueChange<Maybe<IEnumerable<Guid>>> MapDataClassifications(
+            GeneralDataWriteRequestDTO source,
+            bool enforceFallbackIfNotProvided)
+        {
+            if (source.DataClassificationUuids is { } uuids)
+                return Maybe<IEnumerable<Guid>>.Some(uuids).AsChangedValue();
+
+            var rule = CreateChangeRule<UpdateItSystemUsageRequestDTO>(enforceFallbackIfNotProvided);
+            if (rule.MustUpdate(x => x.General!.DataClassificationUuid) && source.DataClassificationUuid is { } uuid)
+                return Maybe<IEnumerable<Guid>>.Some([uuid]).AsChangedValue();
+
+            return rule.MustUpdate(x => x.General!.DataClassificationUuid) ||
+                   rule.MustUpdate(x => x.General!.DataClassificationUuids)
+                ? Maybe<IEnumerable<Guid>>.None.AsChangedValue()
+                : OptionalValueChange<Maybe<IEnumerable<Guid>>>.None;
         }
 
         private static ChangedValue<Maybe<IEnumerable<TOut>>> MapEnumList<TIn, TOut>(IEnumerable<TIn>? list, Func<TIn, TOut> mapWith)

@@ -719,14 +719,16 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         {
             //Arrange
             var (token, _, organization, system) = await CreatePrerequisitesAsync();
-            var dataClassification = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.ItSystemUsageDataClassification, organization.Uuid, 1, 0)).First();
+            var dataClassifications = (await OptionV2ApiHelper.GetOptionsAsync(
+                OptionV2ApiHelper.ResourceName.ItSystemUsageDataClassification, organization.Uuid, 2, 0)).ToList();
+            Assert.Equal(2, dataClassifications.Count);
             var request = CreatePostRequest(organization.Uuid, system.Uuid, new GeneralDataWriteRequestDTO
             {
                 LocalCallName = A<string>(),
                 LocalSystemId = A<string>(),
                 SystemVersion = A<string>(),
                 Notes = A<string>(),
-                DataClassificationUuid = dataClassification.Uuid,
+                DataClassificationUuids = dataClassifications.Select(x => x.Uuid).ToArray(),
                 NumberOfExpectedUsers = new ExpectedUsersIntervalDTO { LowerBound = 10, UpperBound = 49 },
                 Validity = new ItSystemUsageValidityWriteRequestDTO
                 {
@@ -760,8 +762,9 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             Assert.Equal(request.General.Validity.LifeCycleStatus, freshReadDto.General.Validity.LifeCycleStatus);
             Assert.Equal(request.General.Validity.ValidFrom.GetValueOrDefault().Date, freshReadDto.General.Validity.ValidFrom.GetValueOrDefault().Date);
             Assert.Equal(request.General.Validity.ValidTo.GetValueOrDefault().Date, freshReadDto.General.Validity.ValidTo.GetValueOrDefault().Date);
-            Assert.Equal(dataClassification.Uuid, freshReadDto.General.DataClassification.Uuid);
-            Assert.Equal(dataClassification.Name, freshReadDto.General.DataClassification.Name);
+            Assert.Equal(
+                dataClassifications.Select(x => (x.Uuid, x.Name)).OrderBy(x => x.Uuid),
+                freshReadDto.General.DataClassifications.Select(x => (x.Uuid, x.Name)).OrderBy(x => x.Uuid));
             Assert.Equal(request.General.WebAccessibilityCompliance, freshReadDto.General.WebAccessibilityCompliance);
             AssertTimestampEqual(request.General.LastWebAccessibilityCheck, freshReadDto.General.LastWebAccessibilityCheck);
             Assert.Equal(request.General.WebAccessibilityNotes, freshReadDto.General.WebAccessibilityNotes);

@@ -72,6 +72,7 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public int? ItSystemCategoriesId { get; set; }
         public Guid? ItSystemCategoriesUuid { get; set; }
         public string ItSystemCategoriesName { get; set; }
+        public string DataClassificationNamesAsCsv { get; set; }
         public string ItSystemKLEIdsAsCsv { get; set; }
         public string ItSystemKLENamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewTaskRefReadModel> ItSystemTaskRefs { get; set; } = []; // Adding TaskRefs as collection to enable indexed search

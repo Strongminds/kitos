@@ -123,7 +123,7 @@ namespace Core.DomainServices.SystemUsage
             PatchRoleAssignments(source, destination);
             PatchOrganizationUnits(source, destination);
             PatchItSystemBusinessType(source, destination);
-            PatchItSystemCategories(source, destination);
+            PatchDataClassifications(source, destination);
             PatchItSystemRightsHolder(source, destination);
             PatchKLE(source, destination);
             PatchLocalKLE(source, destination);
@@ -506,11 +506,17 @@ namespace Core.DomainServices.SystemUsage
             destination.ItSystemBusinessTypeName = GetNameOfItSystemOption(source.ItSystem, source.ItSystem.BusinessType, _businessTypeService);
         }
 
-        private void PatchItSystemCategories(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)
+        private static void PatchDataClassifications(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)
         {
-            destination.ItSystemCategoriesId = source.ItSystemCategories?.Id;
-            destination.ItSystemCategoriesUuid = source.ItSystemCategories?.Uuid;
-            destination.ItSystemCategoriesName = source.ItSystemCategories?.Name;
+            var classifications = source.DataClassifications
+                .OrderBy(x => x.ItSystemCategoryId)
+                .Select(x => x.ItSystemCategories)
+                .ToList();
+            var firstClassification = classifications.FirstOrDefault();
+            destination.ItSystemCategoriesId = firstClassification?.Id;
+            destination.ItSystemCategoriesUuid = firstClassification?.Uuid;
+            destination.ItSystemCategoriesName = firstClassification?.Name;
+            destination.DataClassificationNamesAsCsv = classifications.Select(x => x.Name).ToStringWithDelimiter();
         }
 
         private static void PatchItSystemRightsHolder(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)

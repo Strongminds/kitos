@@ -261,7 +261,6 @@ namespace Core.DomainModel.ItSystemUsage
 
         public virtual ArchiveTestLocation ArchiveTestLocation { get; set; }
 
-        public int? ItSystemCategoriesId { get; set; }
         public int? SystemUsageCriticalityLevelId { get; set; }
         public virtual SystemUsageCriticalityLevel SystemUsageCriticalityLevel { get; set; }
 
@@ -271,7 +270,7 @@ namespace Core.DomainModel.ItSystemUsage
         public string CriticalityLevelDocumentationName { get; set; }
         public string CriticalityNote { get; private set; }
 
-        public virtual ItSystemCategories ItSystemCategories { get; set; }
+        public virtual ICollection<ItSystemUsageDataClassification> DataClassifications { get; set; } = [];
 
         public UserCount? UserCount { get; set; }
         public IsDataProcessingAgreementRequired? IsDataProcessingAgreementRequired { get; set; }
@@ -618,22 +617,11 @@ namespace Core.DomainModel.ItSystemUsage
             return Maybe<OperationError>.None;
         }
 
-        public void ResetSystemCategories()
+        public void UpdateDataClassifications(IEnumerable<ItSystemCategories> classifications)
         {
-            ItSystemCategoriesId = null;
-        }
-
-        public Maybe<OperationError> UpdateSystemCategories(ItSystemCategories newValue)
-        {
-            if (newValue == null)
-                throw new ArgumentNullException(nameof(newValue));
-
-            if (ItSystemCategories == null || ItSystemCategories.Id != newValue.Id)
-            {
-                ItSystemCategories = newValue;
-            }
-
-            return Maybe<OperationError>.None;
+            classifications
+                .Select(classification => new ItSystemUsageDataClassification(this, classification))
+                .MirrorTo(DataClassifications, assignment => assignment.ItSystemCategoryId);
         }
 
         public Maybe<OperationError> UpdateSystemVersion(string version)
