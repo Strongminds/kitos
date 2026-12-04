@@ -1359,7 +1359,7 @@ namespace Core.DomainModel.ItSystemUsage
 
         private Maybe<ItSystemUsageValidationError> CheckLifeCycleValidity()
         {
-            return LifeCycleStatus is (LifeCycleStatusType.NotInUse or LifeCycleStatusType.Pilot)
+            return LifeCycleStatus == LifeCycleStatusType.NotInUse
                 ? ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle
                 : Maybe<ItSystemUsageValidationError>.None;
         }

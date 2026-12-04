@@ -103,6 +103,23 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             AssertHostedAt(dto.General.HostedAt, itSystemUsage.HostedAt);
         }
 
+        [Theory]
+        [InlineData(LifeCycleStatusType.Pilot, LifeCycleStatusChoice.Pilot, true)]
+        [InlineData(LifeCycleStatusType.NotInUse, LifeCycleStatusChoice.NotInUse, false)]
+        public void MapSystemUsageDTO_Maps_Validity_For_LifeCycle_Status(
+            LifeCycleStatusType lifeCycleStatus, LifeCycleStatusChoice expectedChoice, bool expectedValidity)
+        {
+            var itSystemUsage = new ItSystemUsage { LifeCycleStatus = lifeCycleStatus };
+            AssignBasicProperties(itSystemUsage);
+
+            var validity = _sut.MapSystemUsageDTO(itSystemUsage).General.Validity;
+
+            Assert.NotNull(validity);
+            Assert.Equal(expectedChoice, validity.LifeCycleStatus);
+            Assert.Equal(expectedValidity, validity.ValidAccordingToLifeCycle);
+            Assert.Equal(expectedValidity, validity.Valid);
+        }
+
         [Fact]
         public void MapSystemUsageDTO_Maps_Role_Assignment_Section()
         {

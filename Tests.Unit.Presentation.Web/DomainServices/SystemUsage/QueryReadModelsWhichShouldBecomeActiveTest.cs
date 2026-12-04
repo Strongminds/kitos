@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq;
 using Core.DomainModel.ItContract;
+using Core.DomainModel.ItSystemUsage;
 using Core.DomainServices.Queries.SystemUsage;
 using Tests.Toolkit.Patterns;
 using Xunit;
@@ -17,6 +18,22 @@ namespace Tests.Unit.Presentation.Web.DomainServices.SystemUsage
         {
             this._now = DateTime.UtcNow.Date;
             _sut = new QueryReadModelsWhichShouldBecomeActive(_now);
+        }
+
+        [Theory]
+        [InlineData(LifeCycleStatusType.Pilot, false, true)]
+        [InlineData(LifeCycleStatusType.Pilot, true, false)]
+        [InlineData(LifeCycleStatusType.NotInUse, false, false)]
+        public void Apply_Selects_Stale_Pilot_LifeCycle_Validity(
+            LifeCycleStatusType lifeCycleStatus, bool activeAccordingToLifeCycle, bool shouldRefresh)
+        {
+            var readModel = CreateReadModel(true, null, null, null);
+            readModel.ActiveAccordingToLifeCycle = activeAccordingToLifeCycle;
+            readModel.SourceEntity.LifeCycleStatus = lifeCycleStatus;
+
+            var result = _sut.Apply(new[] { readModel }.AsQueryable());
+
+            Assert.Equal(shouldRefresh, result.Any());
         }
 
         [Fact]

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Linq;
+using Core.DomainModel.ItSystemUsage;
 using Core.DomainModel.ItSystemUsage.Read;
 using Core.DomainModel.Shared;
 
@@ -19,6 +20,7 @@ namespace Core.DomainServices.Queries.SystemUsage
             var currentTime = _currentTime.Date;
             return source.Where(
                 x =>
+                    (x.ActiveAccordingToLifeCycle == false && x.SourceEntity.LifeCycleStatus == LifeCycleStatusType.Pilot) ||
 
                     // All currently inactive models
                     x.ActiveAccordingToValidityPeriod == false &&
