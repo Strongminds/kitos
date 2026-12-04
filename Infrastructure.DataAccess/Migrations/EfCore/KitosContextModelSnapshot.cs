@@ -3951,7 +3951,7 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("Uuid")
                         .IsUnique()
-                        .HasDatabaseName("UX_Option_Uuid");
+                        .HasDatabaseName("UX_Option_Uuid_PersonalDataDeletionDeadlineTypes");
 
                     b.ToTable("PersonalDataDeletionDeadlineTypes", "dbo");
                 });

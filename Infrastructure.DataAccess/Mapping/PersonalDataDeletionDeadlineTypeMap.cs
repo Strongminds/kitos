@@ -11,6 +11,7 @@ namespace Infrastructure.DataAccess.Mapping
         {
             base.Configure(builder);
             builder.ToTable("PersonalDataDeletionDeadlineTypes");
+            builder.HasIndex(x => x.Uuid).HasDatabaseName("UX_Option_Uuid_PersonalDataDeletionDeadlineTypes");
         }
     }
 }
