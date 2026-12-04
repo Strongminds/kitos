@@ -190,7 +190,6 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                 LocalSystemId = systemUsage.LocalSystemId,
                 Notes = systemUsage.Note,
                 MainContract = systemUsage.MainContract?.ItContract?.MapIdentityNamePairDTO(),
-                DataClassification = dataClassifications.FirstOrDefault(),
                 DataClassifications = dataClassifications,
                 NumberOfExpectedUsers = MapExpectedUsers(systemUsage),
                 SystemVersion = systemUsage.Version,

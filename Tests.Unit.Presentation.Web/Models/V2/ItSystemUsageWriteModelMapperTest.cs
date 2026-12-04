@@ -769,7 +769,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noPurpose,
             bool noLocalCallName,
             bool noLocalSystemId,
-            bool noDataClassificationUuid,
+            bool noDataClassificationUuids,
             bool noNotes,
             bool noSystemVersion,
             bool noNumberOfExpectedUsers,
@@ -789,7 +789,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
                 noPurpose,
                 noLocalCallName,
                 noLocalSystemId,
-                noDataClassificationUuid,
+                noDataClassificationUuids,
                 noNotes,
                 noSystemVersion,
                 noNumberOfExpectedUsers,
@@ -811,7 +811,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(noPurpose, generalSection.Purpose.IsUnchanged);
             Assert.Equal(noLocalCallName, generalSection.LocalCallName.IsUnchanged);
             Assert.Equal(noLocalSystemId, generalSection.LocalSystemId.IsUnchanged);
-            Assert.Equal(noDataClassificationUuid, generalSection.DataClassificationUuids.IsUnchanged);
+            Assert.Equal(noDataClassificationUuids, generalSection.DataClassificationUuids.IsUnchanged);
             Assert.Equal(noNotes, generalSection.Notes.IsUnchanged);
             Assert.Equal(noSystemVersion, generalSection.SystemVersion.IsUnchanged);
             Assert.Equal(noNumberOfExpectedUsers, generalSection.NumberOfExpectedUsersInterval.IsUnchanged);
@@ -832,7 +832,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noPurpose,
             bool noLocalCallName,
             bool noLocalSystemId,
-            bool noDataClassificationUuid,
+            bool noDataClassificationUuids,
             bool noNotes,
             bool noSystemVersion,
             bool noNumberOfExpectedUsers,
@@ -852,7 +852,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
                 noPurpose,
                 noLocalCallName,
                 noLocalSystemId,
-                noDataClassificationUuid,
+                noDataClassificationUuids,
                 noNotes,
                 noSystemVersion,
                 noNumberOfExpectedUsers,
@@ -1374,7 +1374,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noPurpose = false,
             bool noLocalCallName = false,
             bool noLocalSystemId = false,
-            bool noDataClassificationUuid = false,
+            bool noDataClassificationUuids = false,
             bool noNotes = false,
             bool noSystemVersion = false,
             bool noNumberOfExpectedUsers = false,
@@ -1392,11 +1392,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             if (noPurpose) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.Purpose));
             if (noLocalCallName) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.LocalCallName));
             if (noLocalSystemId) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.LocalSystemId));
-            if (noDataClassificationUuid)
-            {
-                generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.DataClassificationUuid));
-                generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.DataClassificationUuids));
-            }
+            if (noDataClassificationUuids) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.DataClassificationUuids));
             if (noNotes) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.Notes));
             if (noSystemVersion) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.SystemVersion));
             if (noNumberOfExpectedUsers) generalProperties.Remove(nameof(GeneralDataUpdateRequestDTO.NumberOfExpectedUsers));
@@ -1448,9 +1444,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(input.LocalCallName, AssertPropertyContainsDataChange(output.LocalCallName));
             Assert.Equal(input.LocalSystemId, AssertPropertyContainsDataChange(output.LocalSystemId));
             Assert.Equal(input.SystemVersion, AssertPropertyContainsDataChange(output.SystemVersion));
-            var expectedClassificationUuids = input.DataClassificationUuids ??
-                                              (input.DataClassificationUuid is { } uuid ? new[] { uuid } : []);
-            Assert.Equal(expectedClassificationUuids, AssertPropertyContainsDataChange(output.DataClassificationUuids));
+            Assert.Equal(input.DataClassificationUuids, AssertPropertyContainsDataChange(output.DataClassificationUuids));
             Assert.Equal(input.Validity?.LifeCycleStatus, AssertPropertyContainsDataChange(output.LifeCycleStatus)?.ToLifeCycleStatusChoice());
             Assert.Equal(input.Validity?.ValidFrom, AssertPropertyContainsDataChange(output.ValidFrom));
             Assert.Equal(input.Validity?.ValidTo, AssertPropertyContainsDataChange(output.ValidTo));

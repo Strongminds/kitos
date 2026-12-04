@@ -4870,16 +4870,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<Guid?>("ItSystemBusinessTypeUuid")
                         .HasColumnType("uuid");
 
-                    b.Property<int?>("ItSystemCategoriesId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ItSystemCategoriesName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<Guid?>("ItSystemCategoriesUuid")
-                        .HasColumnType("uuid");
-
                     b.Property<bool>("ItSystemDisabled")
                         .HasColumnType("boolean");
 
@@ -5155,15 +5145,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("ItSystemBusinessTypeUuid")
                         .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemBusinessTypeUuid");
-
-                    b.HasIndex("ItSystemCategoriesId")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesId");
-
-                    b.HasIndex("ItSystemCategoriesName")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesName");
-
-                    b.HasIndex("ItSystemCategoriesUuid")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesUuid");
 
                     b.HasIndex("ItSystemDisabled")
                         .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemDisabled");

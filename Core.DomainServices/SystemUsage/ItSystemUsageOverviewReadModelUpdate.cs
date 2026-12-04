@@ -508,15 +508,10 @@ namespace Core.DomainServices.SystemUsage
 
         private static void PatchDataClassifications(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)
         {
-            var classifications = source.DataClassifications
+            destination.DataClassificationNamesAsCsv = source.DataClassifications
                 .OrderBy(x => x.ItSystemCategoryId)
-                .Select(x => x.ItSystemCategories)
-                .ToList();
-            var firstClassification = classifications.FirstOrDefault();
-            destination.ItSystemCategoriesId = firstClassification?.Id;
-            destination.ItSystemCategoriesUuid = firstClassification?.Uuid;
-            destination.ItSystemCategoriesName = firstClassification?.Name;
-            destination.DataClassificationNamesAsCsv = classifications.Select(x => x.Name).ToStringWithDelimiter();
+                .Select(x => x.ItSystemCategories.Name)
+                .ToStringWithDelimiter();
         }
 
         private static void PatchItSystemRightsHolder(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)

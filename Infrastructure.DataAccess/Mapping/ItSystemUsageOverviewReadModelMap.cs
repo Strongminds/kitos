@@ -53,12 +53,6 @@ namespace Infrastructure.DataAccess.Mapping
             builder.Property(x => x.ItSystemRightsHolderName).HasMaxLength(Organization.MaxNameLength);
             builder.HasIndex(x => x.ItSystemRightsHolderName).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemBelongsToName");
 
-            builder.HasIndex(x => x.ItSystemCategoriesUuid).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesUuid");
-            builder.HasIndex(x => x.ItSystemCategoriesId).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesId");
-
-            builder.Property(x => x.ItSystemCategoriesName).HasMaxLength(Organization.MaxNameLength);
-            builder.HasIndex(x => x.ItSystemCategoriesName).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesName");
-
             builder.Property(x => x.LocalReferenceTitle).HasMaxLength(ItSystemUsageOverviewReadModel.MaxReferenceTitleLength);
             builder.HasIndex(x => x.LocalReferenceTitle).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_LocalReferenceTitle");
 

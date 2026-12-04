@@ -752,7 +752,6 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             Assert.NotNull(request.General.Validity);
             Assert.NotNull(freshReadDto.General.NumberOfExpectedUsers);
             Assert.NotNull(freshReadDto.General.Validity);
-            Assert.NotNull(freshReadDto.General.DataClassification);
             Assert.Equal(request.General.LocalCallName, freshReadDto.General.LocalCallName);
             Assert.Equal(request.General.LocalSystemId, freshReadDto.General.LocalSystemId);
             Assert.Equal(request.General.SystemVersion, freshReadDto.General.SystemVersion);
@@ -2783,13 +2782,12 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 Assert.NotNull(actual.NumberOfExpectedUsers);
                 Assert.NotNull(expected.Validity);
                 Assert.NotNull(actual.Validity);
-                Assert.NotNull(actual.DataClassification);
                 Assert.Equal(expected.NumberOfExpectedUsers.LowerBound, actual.NumberOfExpectedUsers.LowerBound);
                 Assert.Equal(expected.NumberOfExpectedUsers.UpperBound, actual.NumberOfExpectedUsers.UpperBound);
                 Assert.Equal(expected.Validity.LifeCycleStatus.GetValueOrDefault(), actual.Validity.LifeCycleStatus.GetValueOrDefault());
                 Assert.Equal(expected.Validity.ValidFrom.GetValueOrDefault().Date, actual.Validity.ValidFrom.GetValueOrDefault().Date);
                 Assert.Equal(expected.Validity.ValidTo.GetValueOrDefault().Date, actual.Validity.ValidTo.GetValueOrDefault().Date);
-                Assert.Equal(expected.DataClassificationUuid, actual.DataClassification.Uuid);
+                Assert.Equal(expected.DataClassificationUuids, actual.DataClassifications.Select(x => x.Uuid));
             }
             else
             {
@@ -2800,7 +2798,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 Assert.Null(actual.Validity.ValidFrom);
                 Assert.Null(actual.Validity.ValidTo);
 
-                Assert.Null(actual.DataClassification);
+                Assert.Empty(actual.DataClassifications);
             }
         }
 
@@ -2893,7 +2891,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 LocalSystemId = A<string>(),
                 SystemVersion = A<string>(),
                 Notes = A<string>(),
-                DataClassificationUuid = dataClassificationUuid,
+                DataClassificationUuids = [dataClassificationUuid],
                 NumberOfExpectedUsers = GetValidIntervals()
                     .RandomItem()
                     .Select(interval => new ExpectedUsersIntervalDTO
@@ -3279,7 +3277,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         {
             var generalUpdateRequest = new GeneralDataUpdateRequestDTO()
             {
-                DataClassificationUuid = generalSection?.DataClassificationUuid,
+                DataClassificationUuids = generalSection?.DataClassificationUuids,
                 LocalCallName = generalSection?.LocalCallName,
                 LocalSystemId = generalSection?.LocalSystemId,
                 Notes = generalSection?.Notes,

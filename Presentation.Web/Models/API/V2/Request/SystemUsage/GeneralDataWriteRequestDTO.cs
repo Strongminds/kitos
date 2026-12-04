@@ -24,13 +24,8 @@ namespace Presentation.Web.Models.API.V2.Request.SystemUsage
         [MaxLength(ItSystemUsage.DefaultMaxLength)]
         public string? LocalCallName { get; set; }
         /// <summary>
-        /// Legacy single-selection field. Use DataClassificationUuids to assign multiple classifications.
-        /// </summary>
-        [NonEmptyGuid]
-        public Guid? DataClassificationUuid { get; set; }
-        /// <summary>
-        /// Replaces the classifications of the registered data. A list takes precedence over DataClassificationUuid.
-        /// An empty list clears the selections. Null also clears them when no legacy UUID is supplied.
+        /// Replaces the classifications of the registered data.
+        /// An empty list or an explicit null clears the selections.
         /// New selections must be available in the organization.
         /// </summary>
         public IEnumerable<Guid>? DataClassificationUuids { get; set; }

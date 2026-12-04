@@ -448,9 +448,6 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             Assert.Equal(system.BelongsTo.Id, readModel.ItSystemRightsHolderId);
             Assert.Equal(system.BelongsTo.Name, readModel.ItSystemRightsHolderName);
             Assert.Equal(system.BelongsTo.Cvr, readModel.ItSystemRightsHolderCvr);
-            Assert.Equal(firstClassification.Uuid, readModel.ItSystemCategoriesUuid);
-            Assert.Equal(firstClassification.Id, readModel.ItSystemCategoriesId);
-            Assert.Equal(firstClassification.Name, readModel.ItSystemCategoriesName);
             Assert.Equal("Internal, Confidential", readModel.DataClassificationNamesAsCsv);
             Assert.Equal(system.BusinessType.Id, readModel.ItSystemBusinessTypeId);
             Assert.Equal(system.BusinessType.Uuid, readModel.ItSystemBusinessTypeUuid);
