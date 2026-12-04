@@ -365,8 +365,11 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             };
             systemUsage.ArchivePeriods = archivePeriods;
 
-            systemUsage.ItSystemCategories = new ItSystemCategories
-            { Id = A<int>(), Uuid = A<Guid>(), Name = A<string>() };
+            var firstClassification = new ItSystemCategories { Id = 1, Uuid = A<Guid>(), Name = "Internal" };
+            systemUsage.UpdateDataClassifications([
+                new ItSystemCategories { Id = 2, Uuid = A<Guid>(), Name = "Confidential" },
+                firstClassification
+            ]);
             systemUsage.WebAccessibilityCompliance = A<YesNoPartiallyOption>();
             systemUsage.LastWebAccessibilityCheck = A<DateTime>();
             systemUsage.WebAccessibilityNotes = A<string>();
@@ -445,9 +448,7 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             Assert.Equal(system.BelongsTo.Id, readModel.ItSystemRightsHolderId);
             Assert.Equal(system.BelongsTo.Name, readModel.ItSystemRightsHolderName);
             Assert.Equal(system.BelongsTo.Cvr, readModel.ItSystemRightsHolderCvr);
-            Assert.Equal(systemUsage.ItSystemCategories.Uuid, readModel.ItSystemCategoriesUuid);
-            Assert.Equal(systemUsage.ItSystemCategories.Id, readModel.ItSystemCategoriesId);
-            Assert.Equal(systemUsage.ItSystemCategories.Name, readModel.ItSystemCategoriesName);
+            Assert.Equal("Internal, Confidential", readModel.DataClassificationNamesAsCsv);
             Assert.Equal(system.BusinessType.Id, readModel.ItSystemBusinessTypeId);
             Assert.Equal(system.BusinessType.Uuid, readModel.ItSystemBusinessTypeUuid);
             Assert.Equal(system.BusinessType.Name, readModel.ItSystemBusinessTypeName);

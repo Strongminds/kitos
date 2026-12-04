@@ -719,14 +719,16 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         {
             //Arrange
             var (token, _, organization, system) = await CreatePrerequisitesAsync();
-            var dataClassification = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.ItSystemUsageDataClassification, organization.Uuid, 1, 0)).First();
+            var dataClassifications = (await OptionV2ApiHelper.GetOptionsAsync(
+                OptionV2ApiHelper.ResourceName.ItSystemUsageDataClassification, organization.Uuid, 2, 0)).ToList();
+            Assert.Equal(2, dataClassifications.Count);
             var request = CreatePostRequest(organization.Uuid, system.Uuid, new GeneralDataWriteRequestDTO
             {
                 LocalCallName = A<string>(),
                 LocalSystemId = A<string>(),
                 SystemVersion = A<string>(),
                 Notes = A<string>(),
-                DataClassificationUuid = dataClassification.Uuid,
+                DataClassificationUuids = dataClassifications.Select(x => x.Uuid).ToArray(),
                 NumberOfExpectedUsers = new ExpectedUsersIntervalDTO { LowerBound = 10, UpperBound = 49 },
                 Validity = new ItSystemUsageValidityWriteRequestDTO
                 {
@@ -750,7 +752,6 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             Assert.NotNull(request.General.Validity);
             Assert.NotNull(freshReadDto.General.NumberOfExpectedUsers);
             Assert.NotNull(freshReadDto.General.Validity);
-            Assert.NotNull(freshReadDto.General.DataClassification);
             Assert.Equal(request.General.LocalCallName, freshReadDto.General.LocalCallName);
             Assert.Equal(request.General.LocalSystemId, freshReadDto.General.LocalSystemId);
             Assert.Equal(request.General.SystemVersion, freshReadDto.General.SystemVersion);
@@ -760,8 +761,9 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             Assert.Equal(request.General.Validity.LifeCycleStatus, freshReadDto.General.Validity.LifeCycleStatus);
             Assert.Equal(request.General.Validity.ValidFrom.GetValueOrDefault().Date, freshReadDto.General.Validity.ValidFrom.GetValueOrDefault().Date);
             Assert.Equal(request.General.Validity.ValidTo.GetValueOrDefault().Date, freshReadDto.General.Validity.ValidTo.GetValueOrDefault().Date);
-            Assert.Equal(dataClassification.Uuid, freshReadDto.General.DataClassification.Uuid);
-            Assert.Equal(dataClassification.Name, freshReadDto.General.DataClassification.Name);
+            Assert.Equal(
+                dataClassifications.Select(x => (x.Uuid, x.Name)).OrderBy(x => x.Uuid),
+                freshReadDto.General.DataClassifications.Select(x => (x.Uuid, x.Name)).OrderBy(x => x.Uuid));
             Assert.Equal(request.General.WebAccessibilityCompliance, freshReadDto.General.WebAccessibilityCompliance);
             AssertTimestampEqual(request.General.LastWebAccessibilityCheck, freshReadDto.General.LastWebAccessibilityCheck);
             Assert.Equal(request.General.WebAccessibilityNotes, freshReadDto.General.WebAccessibilityNotes);
@@ -2780,13 +2782,12 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 Assert.NotNull(actual.NumberOfExpectedUsers);
                 Assert.NotNull(expected.Validity);
                 Assert.NotNull(actual.Validity);
-                Assert.NotNull(actual.DataClassification);
                 Assert.Equal(expected.NumberOfExpectedUsers.LowerBound, actual.NumberOfExpectedUsers.LowerBound);
                 Assert.Equal(expected.NumberOfExpectedUsers.UpperBound, actual.NumberOfExpectedUsers.UpperBound);
                 Assert.Equal(expected.Validity.LifeCycleStatus.GetValueOrDefault(), actual.Validity.LifeCycleStatus.GetValueOrDefault());
                 Assert.Equal(expected.Validity.ValidFrom.GetValueOrDefault().Date, actual.Validity.ValidFrom.GetValueOrDefault().Date);
                 Assert.Equal(expected.Validity.ValidTo.GetValueOrDefault().Date, actual.Validity.ValidTo.GetValueOrDefault().Date);
-                Assert.Equal(expected.DataClassificationUuid, actual.DataClassification.Uuid);
+                Assert.Equal(expected.DataClassificationUuids, actual.DataClassifications.Select(x => x.Uuid));
             }
             else
             {
@@ -2797,7 +2798,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 Assert.Null(actual.Validity.ValidFrom);
                 Assert.Null(actual.Validity.ValidTo);
 
-                Assert.Null(actual.DataClassification);
+                Assert.Empty(actual.DataClassifications);
             }
         }
 
@@ -2890,7 +2891,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
                 LocalSystemId = A<string>(),
                 SystemVersion = A<string>(),
                 Notes = A<string>(),
-                DataClassificationUuid = dataClassificationUuid,
+                DataClassificationUuids = [dataClassificationUuid],
                 NumberOfExpectedUsers = GetValidIntervals()
                     .RandomItem()
                     .Select(interval => new ExpectedUsersIntervalDTO
@@ -3276,7 +3277,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         {
             var generalUpdateRequest = new GeneralDataUpdateRequestDTO()
             {
-                DataClassificationUuid = generalSection?.DataClassificationUuid,
+                DataClassificationUuids = generalSection?.DataClassificationUuids,
                 LocalCallName = generalSection?.LocalCallName,
                 LocalSystemId = generalSection?.LocalSystemId,
                 Notes = generalSection?.Notes,

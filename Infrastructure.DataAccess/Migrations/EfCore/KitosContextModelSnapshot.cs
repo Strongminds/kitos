@@ -4338,9 +4338,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<int?>("IsSociallyCritical")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("ItSystemCategoriesId")
-                        .HasColumnType("integer");
-
                     b.Property<int>("ItSystemId")
                         .HasColumnType("integer");
 
@@ -4517,8 +4514,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("ArchiveTypeId");
 
-                    b.HasIndex("ItSystemCategoriesId");
-
                     b.HasIndex("ItSystemId")
                         .HasDatabaseName("IX_ItSystemUsage_ItSystemId");
 
@@ -4563,6 +4558,21 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                         .HasDatabaseName("ItSystemUsage_Index_Version");
 
                     b.ToTable("ItSystemUsage", "dbo");
+                });
+
+            modelBuilder.Entity("Core.DomainModel.ItSystemUsage.ItSystemUsageDataClassification", b =>
+                {
+                    b.Property<int>("ItSystemCategoryId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("ItSystemUsageId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("ItSystemCategoryId", "ItSystemUsageId");
+
+                    b.HasIndex("ItSystemUsageId");
+
+                    b.ToTable("ItSystemUsageDataClassifications", "dbo");
                 });
 
             modelBuilder.Entity("Core.DomainModel.ItSystemUsage.ItSystemUsageOrgUnitUsage", b =>
@@ -4804,6 +4814,9 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<int?>("DPIAConducted")
                         .HasColumnType("integer");
 
+                    b.Property<string>("DataClassificationNamesAsCsv")
+                        .HasColumnType("text");
+
                     b.Property<string>("DataProcessingRegistrationNamesAsCsv")
                         .HasColumnType("text");
 
@@ -4855,16 +4868,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                         .HasColumnType("character varying(150)");
 
                     b.Property<Guid?>("ItSystemBusinessTypeUuid")
-                        .HasColumnType("uuid");
-
-                    b.Property<int?>("ItSystemCategoriesId")
-                        .HasColumnType("integer");
-
-                    b.Property<string>("ItSystemCategoriesName")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
-                    b.Property<Guid?>("ItSystemCategoriesUuid")
                         .HasColumnType("uuid");
 
                     b.Property<bool>("ItSystemDisabled")
@@ -5142,15 +5145,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("ItSystemBusinessTypeUuid")
                         .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemBusinessTypeUuid");
-
-                    b.HasIndex("ItSystemCategoriesId")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesId");
-
-                    b.HasIndex("ItSystemCategoriesName")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesName");
-
-                    b.HasIndex("ItSystemCategoriesUuid")
-                        .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesUuid");
 
                     b.HasIndex("ItSystemDisabled")
                         .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemDisabled");
@@ -10232,10 +10226,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                         .WithMany("References")
                         .HasForeignKey("ArchiveTypeId");
 
-                    b.HasOne("Core.DomainModel.ItSystem.ItSystemCategories", "ItSystemCategories")
-                        .WithMany("References")
-                        .HasForeignKey("ItSystemCategoriesId");
-
                     b.HasOne("Core.DomainModel.ItSystem.ItSystem", "ItSystem")
                         .WithMany("Usages")
                         .HasForeignKey("ItSystemId")
@@ -10295,8 +10285,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.Navigation("ItSystem");
 
-                    b.Navigation("ItSystemCategories");
-
                     b.Navigation("LastChangedByUser");
 
                     b.Navigation("ObjectOwner");
@@ -10312,6 +10300,25 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Navigation("SensitiveDataType");
 
                     b.Navigation("SystemUsageCriticalityLevel");
+                });
+
+            modelBuilder.Entity("Core.DomainModel.ItSystemUsage.ItSystemUsageDataClassification", b =>
+                {
+                    b.HasOne("Core.DomainModel.ItSystem.ItSystemCategories", "ItSystemCategories")
+                        .WithMany("UsageAssignments")
+                        .HasForeignKey("ItSystemCategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Core.DomainModel.ItSystemUsage.ItSystemUsage", "ItSystemUsage")
+                        .WithMany("DataClassifications")
+                        .HasForeignKey("ItSystemUsageId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ItSystemCategories");
+
+                    b.Navigation("ItSystemUsage");
                 });
 
             modelBuilder.Entity("Core.DomainModel.ItSystemUsage.ItSystemUsageOrgUnitUsage", b =>
@@ -12414,7 +12421,7 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
             modelBuilder.Entity("Core.DomainModel.ItSystem.ItSystemCategories", b =>
                 {
-                    b.Navigation("References");
+                    b.Navigation("UsageAssignments");
                 });
 
             modelBuilder.Entity("Core.DomainModel.ItSystem.ItSystemRole", b =>
@@ -12454,6 +12461,8 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Navigation("ArchivePeriods");
 
                     b.Navigation("Contracts");
+
+                    b.Navigation("DataClassifications");
 
                     b.Navigation("ExternalReferences");
 

@@ -415,9 +415,9 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                     ? source.SystemVersion!.AsChangedValue()
                     : OptionalValueChange<string>.None,
 
-                DataClassificationUuid = rule.MustUpdate(x => x.General!.DataClassificationUuid)
-                    ? (source.DataClassificationUuid?.FromNullable() ?? Maybe<Guid>.None).AsChangedValue()
-                    : OptionalValueChange<Maybe<Guid>>.None,
+                DataClassificationUuids = GetOptionalValueChange(
+                    () => rule.MustUpdate(x => x.General!.DataClassificationUuids),
+                    source.DataClassificationUuids.FromNullable()),
 
                 NumberOfExpectedUsersInterval = rule.MustUpdate(x => x.General!.NumberOfExpectedUsers)
                     ? source.NumberOfExpectedUsers?.FromNullable().Select(interval =>

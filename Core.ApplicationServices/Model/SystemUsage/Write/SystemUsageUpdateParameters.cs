@@ -50,7 +50,8 @@ namespace Core.ApplicationServices.Model.SystemUsage.Write
             var general = GeneralProperties.Value;
             general.LocalSystemId.AddIfChanged(changed, nameof(general.LocalSystemId));
             general.LocalCallName.AddIfChanged(changed, nameof(general.LocalCallName));
-            general.DataClassificationUuid.AddIfChanged(changed, nameof(general.DataClassificationUuid));
+            // Keep the existing key for supplier-associated field permissions.
+            general.DataClassificationUuids.AddIfChanged(changed, "DataClassificationUuid");
             general.Notes.AddIfChanged(changed, nameof(general.Notes));
             general.SystemVersion.AddIfChanged(changed, nameof(general.SystemVersion));
             general.NumberOfExpectedUsersInterval.AddIfChanged(changed, nameof(general.NumberOfExpectedUsersInterval));
