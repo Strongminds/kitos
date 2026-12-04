@@ -141,6 +141,9 @@ public sealed class KitosNpgsqlMigrationsSqlGenerator(
                 PatchIndexName(op);
                 PatchIndexFilter(op);
                 break;
+            case CreateIndexOperation op when op.Schema == DefaultSchema && DuplicateIndexNames.Contains(op.Name):
+                PatchIndexName(op);
+                break;
             case DropIndexOperation op when op.Schema is null:
                 op.Schema = DefaultSchema;
                 PatchIndexName(op);

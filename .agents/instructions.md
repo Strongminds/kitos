@@ -37,10 +37,7 @@ dotnet test Tests.Unit.Core.ApplicationServices --filter "FullyQualifiedName~ItS
 
 **Integration tests** require a running KITOS instance and PostgreSQL (default local database: `kitos` on `localhost:5432`). Set `KitosTestEnvironment=Local` (default if unset). Integration tests run sequentially within `[Collection(nameof(SequentialTestGroup))]`.
 
-**EF6 migrations** are in `Infrastructure.DataAccess/Migrations/`. Run via Package Manager Console:
-```
-Update-Database -ProjectName Infrastructure.DataAccess
-```
+**Database migrations** use EF Core. Follow the [KITOS migrations skill](skills/kitos-migrations/SKILL.md) before changing or repairing a migration. Historical migrations and their designer files are immutable.
 
 ---
 
@@ -167,6 +164,7 @@ For complex queries (e.g., grid/list views), denormalized read models (e.g., `It
 All skill paths are relative to the repository root. Read the relevant skill before performing its workflow:
 
 - `.agents/skills/kitos-repositories/SKILL.md`: creating or refactoring repositories; prefer the generic KITOS repository.
+- `.agents/skills/kitos-migrations/SKILL.md`: creating, repairing, and reviewing EF Core migrations while preserving migration history.
 - `.agents/skills/kitos-services/SKILL.md`: creating or refactoring services, including write parameter models.
 - `.agents/skills/kitos-controllers/SKILL.md`: creating or refactoring V2 API controllers and their request/response mappers.
 - `.agents/skills/code-quality/SKILL.md`: code quality checks and review.
