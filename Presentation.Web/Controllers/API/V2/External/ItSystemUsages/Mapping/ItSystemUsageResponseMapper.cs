@@ -179,13 +179,18 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
 
         private static GeneralDataResponseDTO MapGeneral(ItSystemUsage systemUsage)
         {
+            var dataClassifications = systemUsage.DataClassifications
+                .OrderBy(x => x.ItSystemCategoryId)
+                .Select(x => x.ItSystemCategories.MapIdentityNamePairDTO())
+                .ToList();
+
             return new GeneralDataResponseDTO
             {
                 LocalCallName = systemUsage.LocalCallName,
                 LocalSystemId = systemUsage.LocalSystemId,
                 Notes = systemUsage.Note,
                 MainContract = systemUsage.MainContract?.ItContract?.MapIdentityNamePairDTO(),
-                DataClassification = systemUsage.ItSystemCategories?.MapIdentityNamePairDTO(),
+                DataClassifications = dataClassifications,
                 NumberOfExpectedUsers = MapExpectedUsers(systemUsage),
                 SystemVersion = systemUsage.Version,
                 Validity = new ItSystemUsageValidityResponseDTO

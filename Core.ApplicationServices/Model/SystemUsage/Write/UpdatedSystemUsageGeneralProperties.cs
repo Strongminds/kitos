@@ -14,7 +14,7 @@ namespace Core.ApplicationServices.Model.SystemUsage.Write
     {
         public OptionalValueChange<string> LocalSystemId { get; set; } = OptionalValueChange<string>.None;
         public OptionalValueChange<string> LocalCallName { get; set; } = OptionalValueChange<string>.None;
-        public OptionalValueChange<Maybe<Guid>> DataClassificationUuid { get; set; } = OptionalValueChange<Maybe<Guid>>.None;
+        public OptionalValueChange<Maybe<IEnumerable<Guid>>> DataClassificationUuids { get; set; } = OptionalValueChange<Maybe<IEnumerable<Guid>>>.None;
         public OptionalValueChange<string> Notes { get; set; } = OptionalValueChange<string>.None;
         public OptionalValueChange<string> SystemVersion { get; set; } = OptionalValueChange<string>.None;
         public OptionalValueChange<Maybe<(int lower, int? upperBound)>> NumberOfExpectedUsersInterval { get; set; } = OptionalValueChange<Maybe<(int lower, int? upperBound)>>.None;

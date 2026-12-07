@@ -76,10 +76,6 @@ namespace Infrastructure.DataAccess.Mapping
                 .WithMany(t => t.References)
                 .HasForeignKey(d => d.ArchiveTestLocationId);
 
-            builder.HasOne(t => t.ItSystemCategories)
-                .WithMany(t => t.References)
-                .HasForeignKey(d => d.ItSystemCategoriesId);
-
             builder.HasOne(t => t.SystemUsageCriticalityLevel)
                 .WithMany(t => t.References)
                 .HasForeignKey(d => d.SystemUsageCriticalityLevelId);

@@ -705,7 +705,7 @@ namespace Core.ApplicationServices.SystemUsage.Write
         {
             return itSystemUsage.WithOptionalUpdate(generalProperties.LocalCallName, (systemUsage, localCallName) => systemUsage.UpdateLocalCallName(localCallName))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.LocalSystemId, (systemUsage, localSystemId) => systemUsage.UpdateLocalSystemId(localSystemId)))
-                .Bind(usage => usage.WithOptionalUpdate(generalProperties.DataClassificationUuid, UpdateDataClassification))
+                .Bind(usage => usage.WithOptionalUpdate(generalProperties.DataClassificationUuids, UpdateDataClassifications))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.Notes, (systemUsage, notes) => systemUsage.Note = notes))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.SystemVersion, (systemUsage, version) => systemUsage.UpdateSystemVersion(version)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.NumberOfExpectedUsersInterval, UpdateExpectedUsersInterval))
@@ -792,28 +792,31 @@ namespace Core.ApplicationServices.SystemUsage.Write
             return systemUsage.SetExpectedUsersInterval(newInterval.Value).Match<Result<ItSystemUsage, OperationError>>(error => error, () => systemUsage);
         }
 
-        private Maybe<OperationError> UpdateDataClassification(ItSystemUsage systemUsage, Maybe<Guid> dataClassificationOptionId)
+        private Maybe<OperationError> UpdateDataClassifications(ItSystemUsage systemUsage, Maybe<IEnumerable<Guid>> dataClassificationUuids)
         {
-            if (dataClassificationOptionId.IsNone)
+            var uuids = dataClassificationUuids.GetValueOrFallback([]).ToList();
+            if (uuids.Count != uuids.Distinct().Count())
+                return new OperationError("Data classification UUIDs must be unique.", OperationFailure.BadInput);
+
+            var currentIds = systemUsage.DataClassifications.Select(x => x.ItSystemCategoryId).ToHashSet();
+            var classifications = new List<ItSystemCategories>();
+            foreach (var uuid in uuids)
             {
-                systemUsage.ResetSystemCategories();
-                return Maybe<OperationError>.None;
+                var optionByUuid = systemCategoriesOptionsService.GetOptionByUuid(systemUsage.OrganizationId, uuid);
+                if (optionByUuid.IsNone)
+                    return new OperationError($"Invalid data classification UUID: {uuid}", OperationFailure.BadInput);
+
+                var (option, available) = optionByUuid.Value;
+                if (!available && !currentIds.Contains(option.Id))
+                    return new OperationError($"Data classification {uuid} is not available in the organization.", OperationFailure.BadInput);
+
+                classifications.Add(option);
             }
 
-            var optionByUuid = systemCategoriesOptionsService.GetOptionByUuid(systemUsage.OrganizationId, dataClassificationOptionId.Value);
-
-            if (optionByUuid.IsNone)
-                return new OperationError("Invalid DataClassification Uuid", OperationFailure.BadInput);
-
-            //Not a change from current state so do not apply availability constraint
-            if (systemUsage.ItSystemCategoriesId != null && systemUsage.ItSystemCategoriesId == optionByUuid.Value.option.Id)
-                return Maybe<OperationError>.None;
-
-            if (!optionByUuid.Value.available)
-                return new OperationError("DataClassification is not available in the organization.", OperationFailure.BadInput);
-
-            return systemUsage.UpdateSystemCategories(optionByUuid.Value.option);
+            systemUsage.UpdateDataClassifications(classifications);
+            return Maybe<OperationError>.None;
         }
+
         private Result<ItSystemUsage, OperationError> WithAuthorizationModelWriteAccess(ItSystemUsage systemUsage, SystemUsageUpdateParameters parameters, bool isCreate = false)
         {
             if (isCreate) return WithWriteAccess(systemUsage);

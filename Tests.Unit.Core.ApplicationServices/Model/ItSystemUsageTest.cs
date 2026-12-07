@@ -30,6 +30,32 @@ namespace Tests.Unit.Core.Model
         }
 
         [Fact]
+        public void UpdateDataClassifications_Replaces_And_Clears_Selections()
+        {
+            var existing = new ItSystemCategories { Id = 1 };
+            var retained = new ItSystemCategories { Id = 2 };
+            var added = new ItSystemCategories { Id = 3 };
+            _sut.UpdateDataClassifications([existing, retained]);
+            var retainedAssignment = _sut.DataClassifications.Single(x => x.ItSystemCategoryId == retained.Id);
+
+            _sut.UpdateDataClassifications([retained, added]);
+
+            Assert.Collection(_sut.DataClassifications,
+                assignment => Assert.Same(retainedAssignment, assignment),
+                assignment =>
+                {
+                    Assert.Same(added, assignment.ItSystemCategories);
+                    Assert.Equal(added.Id, assignment.ItSystemCategoryId);
+                    Assert.Same(_sut, assignment.ItSystemUsage);
+                    Assert.Equal(_sut.Id, assignment.ItSystemUsageId);
+                });
+
+            _sut.UpdateDataClassifications([]);
+
+            Assert.Empty(_sut.DataClassifications);
+        }
+
+        [Fact]
         public void UpdateCriticalityNote_Enforces_Maximum_Length()
         {
             var note = new string('a', ItSystemUsage.CriticalityNoteMaxLength);

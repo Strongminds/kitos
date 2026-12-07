@@ -737,7 +737,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             itSystemUsage.Note = A<string>();
             itSystemUsage.UserCount = A<UserCount>();
             itSystemUsage.Version = A<string>();
-            itSystemUsage.ItSystemCategories = new ItSystemCategories { Name = A<string>(), Uuid = A<Guid>() };
+            itSystemUsage.UpdateDataClassifications([new ItSystemCategories { Id = A<int>(), Name = A<string>(), Uuid = A<Guid>() }]);
             itSystemUsage.MainContract = new ItContractItSystemUsage { ItContract = new ItContract() { Name = A<string>(), Uuid = A<Guid>() } };
             itSystemUsage.LifeCycleStatus = A<LifeCycleStatusType>();
             itSystemUsage.Concluded = A<DateTime>();
