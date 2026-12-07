@@ -10,6 +10,7 @@ namespace Core.DomainModel.ItContract.Read
         public int OrganizationId { get; set; }
         public virtual OrganizationEntity Organization { get; set; }
         public int SupplierId { get; set; }
+        public int[] SourceContractIds { get; set; } = Array.Empty<int>();
         public ItContractSupplierType SupplierType { get; set; }
         public Guid SupplierUuid { get; set; }
         public string SupplierName { get; set; }
@@ -21,5 +22,10 @@ namespace Core.DomainModel.ItContract.Read
         public int? HighestCriticalityRank { get; set; }
         public string ContractsAtHighestCriticalityCsv { get; set; }
         public virtual ICollection<ItContractSupplierOverviewAtCriticalityContractReadModel> ContractsAtHighestCriticality { get; set; } = new List<ItContractSupplierOverviewAtCriticalityContractReadModel>();
+        public Guid? HighestSystemCriticalityUuid { get; set; }
+        public string HighestSystemCriticalityName { get; set; }
+        public int? HighestSystemCriticalityRank { get; set; }
+        public string ItSystemUsagesCsv { get; set; }
+        public virtual ICollection<ItContractSupplierOverviewItSystemUsageReadModel> ItSystemUsages { get; set; } = new List<ItContractSupplierOverviewItSystemUsageReadModel>();
     }
 }

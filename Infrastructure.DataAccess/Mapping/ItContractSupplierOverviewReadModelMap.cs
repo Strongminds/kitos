@@ -1,6 +1,7 @@
 using Core.DomainModel;
 using Core.DomainModel.ItContract;
 using Core.DomainModel.ItContract.Read;
+using Core.DomainModel.ItSystem;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using OrganizationEntity = Core.DomainModel.Organization.Organization;
@@ -23,6 +24,8 @@ namespace Infrastructure.DataAccess.Mapping
             builder.HasIndex(x => x.SupplierId).HasDatabaseName("IX_ItContract_Supplier_Read_SupplierId");
             builder.HasIndex(x => new { x.OrganizationId, x.SupplierId }).IsUnique().HasDatabaseName("UX_ItContract_Supplier_Read_Org_Supplier");
             builder.HasIndex(x => x.SupplierUuid).HasDatabaseName("IX_ItContract_Supplier_Read_SupplierUuid");
+            builder.Property(x => x.SourceContractIds).IsRequired().HasDefaultValueSql("ARRAY[]::integer[]");
+            builder.HasIndex(x => x.SourceContractIds).HasMethod("gin");
 
             builder.Property(x => x.SupplierName).HasMaxLength(OrganizationEntity.MaxNameLength);
             builder.HasIndex(x => x.SupplierName).HasDatabaseName("IX_ItContract_Supplier_Read_SupplierName");
@@ -42,6 +45,15 @@ namespace Infrastructure.DataAccess.Mapping
             builder.Property(x => x.ContractsAtHighestCriticalityCsv);
 
             builder.HasMany(x => x.ContractsAtHighestCriticality)
+                .WithOne(x => x.Parent)
+                .HasForeignKey(x => x.ParentId)
+                .IsRequired()
+                .OnDelete(DeleteBehavior.Cascade);
+
+            builder.Property(x => x.HighestSystemCriticalityName)
+                .HasMaxLength(SystemUsageCriticalityLevel.MaxNameLength);
+
+            builder.HasMany(x => x.ItSystemUsages)
                 .WithOne(x => x.Parent)
                 .HasForeignKey(x => x.ParentId)
                 .IsRequired()
