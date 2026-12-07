@@ -569,6 +569,61 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
         }
 
         [Fact]
+        public void Update_With_Duplicate_DataClassificationUuids_Rejects_Replacement()
+        {
+            var (usage, transaction, _) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(availableClassification.Uuid, availableClassification.Uuid));
+
+            AssertFailureWithErrorMessageContent(result, OperationFailure.BadInput, "UUIDs must be unique", transaction);
+            Assert.Same(existingAssignment, Assert.Single(usage.DataClassifications));
+        }
+
+        [Fact]
+        public void Update_With_Selected_Unavailable_DataClassification_Retains_It_And_Adds_Available_Classification()
+        {
+            var (usage, transaction, existingClassification) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, existingClassification.Uuid, (existingClassification, false));
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(existingClassification.Uuid, availableClassification.Uuid));
+
+            Assert.True(result.Ok);
+            Assert.Contains(existingAssignment, usage.DataClassifications);
+            var newAssignment = Assert.Single(usage.DataClassifications, assignment => assignment != existingAssignment);
+            Assert.Same(availableClassification, newAssignment.ItSystemCategories);
+            AssertTransactionCommitted(transaction);
+        }
+
+        [Theory]
+        [InlineData(false, "Invalid data classification UUID")]
+        [InlineData(true, "is not available in the organization")]
+        public void Update_With_Invalid_DataClassification_After_Available_Classification_Rejects_Replacement(
+            bool classificationExists, string expectedMessage)
+        {
+            var (usage, transaction, _) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            var invalidClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, invalidClassification.Uuid,
+                classificationExists
+                    ? Maybe<(ItSystemCategories, bool)>.Some((invalidClassification, false))
+                    : Maybe<(ItSystemCategories, bool)>.None);
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(availableClassification.Uuid, invalidClassification.Uuid));
+
+            AssertFailureWithErrorMessageContent(result, OperationFailure.BadInput, expectedMessage, transaction);
+            Assert.Contains(invalidClassification.Uuid.ToString(), result.Error.Message.GetValueOrEmptyString());
+            Assert.Same(existingAssignment, Assert.Single(usage.DataClassifications));
+        }
+
+        [Fact]
         public void Cannot_Create_Contract_ErrorResponse()
         {
             //Arrange
@@ -4184,6 +4239,33 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
         private ExternalReferenceProperties CreateExternalReferenceProperties()
         {
             return new ExternalReferenceProperties(A<string>(), A<string>(), A<string>(), A<bool>());
+        }
+
+        private (ItSystemUsage usage, Mock<IDatabaseTransaction> transaction, ItSystemCategories classification) SetupDataClassificationUpdate()
+        {
+            var (_, _, transaction, _, _, usage) = CreateBasicTestVariables();
+            var classification = CreateDataClassification();
+            usage.UpdateDataClassifications([classification]);
+            ExpectGetSystemUsageReturns(usage.Uuid, usage);
+            SetupAuthorizationModelReturns();
+            ExpectAllowModifyReturns(usage, true);
+            return (usage, transaction, classification);
+        }
+
+        private ItSystemCategories CreateDataClassification()
+        {
+            return new ItSystemCategories { Id = A<int>(), Uuid = A<Guid>() };
+        }
+
+        private static SystemUsageUpdateParameters CreateDataClassificationUpdate(params Guid[] classificationUuids)
+        {
+            return new SystemUsageUpdateParameters
+            {
+                GeneralProperties = new UpdatedSystemUsageGeneralProperties
+                {
+                    DataClassificationUuids = Maybe<IEnumerable<Guid>>.Some(classificationUuids).AsChangedValue()
+                }
+            };
         }
 
         private void ExpectGetItSystemCategoryReturns(int organizationId, Guid dataClassificationId, Maybe<(ItSystemCategories, bool)> result)
