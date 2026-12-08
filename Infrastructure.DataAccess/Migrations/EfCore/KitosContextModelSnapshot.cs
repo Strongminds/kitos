@@ -2925,6 +2925,38 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.ToTable("ItContractSupplierOverviewAtCriticalityContractReadModels", "dbo");
                 });
 
+            modelBuilder.Entity("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewItSystemUsageReadModel", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("ItSystemName")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int>("ItSystemUsageId")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("ItSystemUsageUuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ItSystemUuid")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("ParentId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParentId", "ItSystemUsageId")
+                        .IsUnique();
+
+                    b.ToTable("ItContractSupplierOverviewItSystemUsageReadModels", "dbo");
+                });
+
             modelBuilder.Entity("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewReadModel", b =>
                 {
                     b.Property<int>("Id")
@@ -2946,11 +2978,30 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<Guid?>("HighestCriticalityUuid")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("HighestSystemCriticalityName")
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.Property<int?>("HighestSystemCriticalityRank")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid?>("HighestSystemCriticalityUuid")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsSupplierDisabled")
                         .HasColumnType("boolean");
 
+                    b.Property<string>("ItSystemUsagesCsv")
+                        .HasColumnType("text");
+
                     b.Property<int>("OrganizationId")
                         .HasColumnType("integer");
+
+                    b.PrimitiveCollection<int[]>("SourceContractIds")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer[]")
+                        .HasDefaultValueSql("ARRAY[]::integer[]");
 
                     b.Property<string>("SupplierCvr")
                         .HasMaxLength(10)
@@ -2988,6 +3039,10 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("OrganizationId")
                         .HasDatabaseName("IX_ItContract_Supplier_Read_OrganizationId");
+
+                    b.HasIndex("SourceContractIds");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("SourceContractIds"), "gin");
 
                     b.HasIndex("SupplierCvr")
                         .HasDatabaseName("IX_ItContract_Supplier_Read_SupplierCvr");
@@ -9648,6 +9703,17 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Navigation("Parent");
                 });
 
+            modelBuilder.Entity("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewItSystemUsageReadModel", b =>
+                {
+                    b.HasOne("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewReadModel", "Parent")
+                        .WithMany("ItSystemUsages")
+                        .HasForeignKey("ParentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Parent");
+                });
+
             modelBuilder.Entity("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewReadModel", b =>
                 {
                     b.HasOne("Core.DomainModel.Organization.Organization", "Organization")
@@ -12360,6 +12426,8 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
             modelBuilder.Entity("Core.DomainModel.ItContract.Read.ItContractSupplierOverviewReadModel", b =>
                 {
                     b.Navigation("ContractsAtHighestCriticality");
+
+                    b.Navigation("ItSystemUsages");
                 });
 
             modelBuilder.Entity("Core.DomainModel.ItContract.TerminationDeadlineType", b =>

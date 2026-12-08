@@ -8,6 +8,7 @@ using Core.DomainModel.BackgroundJobs;
 using Core.DomainModel.ItContract;
 using Core.DomainModel.ItContract.Read;
 using Core.DomainServices;
+using Core.DomainServices.Extensions;
 using Core.DomainServices.Repositories.BackgroundJobs;
 using Core.DomainServices.Repositories.Contract;
 using Infrastructure.Services.DataAccess;
@@ -165,10 +166,72 @@ namespace Core.BackgroundJobs.Model.ReadModels
 
             SyncContractsAtHighestCriticality(readModel, contractsAtHighestCriticality);
             readModel.ContractsAtHighestCriticalityCsv = string.Join(", ", readModel.ContractsAtHighestCriticality.OrderBy(x => x.ContractName).Select(x => x.ContractName));
+            UpdateSystemUsages(readModel, contractRows.Select(x => x.ContractId).OrderBy(id => id).ToArray());
 
             if (!existingReadModel.HasValue)
             {
                 lowLevelSupplierOverviewReadModelRepository.Insert(readModel);
+            }
+        }
+
+        private void UpdateSystemUsages(ItContractSupplierOverviewReadModel readModel, int[] contractIds)
+        {
+            var systemUsages = GetSystemUsages(contractIds);
+            var highestCriticality = systemUsages.Where(x => x.CriticalityUuid.HasValue)
+                .OrderByDescending(x => x.CriticalityRank)
+                .ThenBy(x => x.CriticalityName)
+                .ThenBy(x => x.UsageId)
+                .FirstOrDefault();
+
+            readModel.SourceContractIds = contractIds;
+            readModel.HighestSystemCriticalityUuid = highestCriticality?.CriticalityUuid;
+            readModel.HighestSystemCriticalityName = highestCriticality?.CriticalityName;
+            readModel.HighestSystemCriticalityRank = highestCriticality?.CriticalityRank;
+            readModel.ItSystemUsagesCsv = systemUsages.OrderBy(x => x.SystemName).Select(x => x.SystemName).ToStringWithDelimiter();
+            SyncSystemUsages(readModel, systemUsages);
+        }
+
+        private List<SystemUsageRow> GetSystemUsages(int[] contractIds)
+        {
+            return itContractRepository.AsQueryable()
+                .Where(contract => contractIds.Contains(contract.Id))
+                .SelectMany(contract => contract.AssociatedSystemUsages)
+                .Select(link => link.ItSystemUsage)
+                .Select(usage => new SystemUsageRow
+                {
+                    UsageId = usage.Id,
+                    UsageUuid = usage.Uuid,
+                    SystemUuid = usage.ItSystem.Uuid,
+                    SystemName = usage.ItSystem.Name,
+                    CriticalityUuid = usage.SystemUsageCriticalityLevel != null ? usage.SystemUsageCriticalityLevel.Uuid : null,
+                    CriticalityName = usage.SystemUsageCriticalityLevel != null ? usage.SystemUsageCriticalityLevel.Name : null,
+                    CriticalityRank = usage.SystemUsageCriticalityLevel != null ? usage.SystemUsageCriticalityLevel.Priority : null
+                })
+                .Distinct()
+                .ToList();
+        }
+
+        private static void SyncSystemUsages(ItContractSupplierOverviewReadModel readModel, IEnumerable<SystemUsageRow> systemUsages)
+        {
+            var incomingById = systemUsages.ToDictionary(x => x.UsageId);
+            var existingById = readModel.ItSystemUsages.ToDictionary(x => x.ItSystemUsageId);
+
+            foreach (var row in existingById.Values.Where(x => !incomingById.ContainsKey(x.ItSystemUsageId)))
+            {
+                readModel.ItSystemUsages.Remove(row);
+            }
+
+            foreach (var usage in incomingById.Values)
+            {
+                if (!existingById.TryGetValue(usage.UsageId, out var row))
+                {
+                    row = new ItContractSupplierOverviewItSystemUsageReadModel { ItSystemUsageId = usage.UsageId, Parent = readModel };
+                    readModel.ItSystemUsages.Add(row);
+                }
+
+                row.ItSystemUsageUuid = usage.UsageUuid;
+                row.ItSystemUuid = usage.SystemUuid;
+                row.ItSystemName = usage.SystemName;
             }
         }
 
@@ -209,6 +272,17 @@ namespace Core.BackgroundJobs.Model.ReadModels
             {
                 lowLevelSupplierOverviewReadModelRepository.DeleteWithReferencePreload(readModel.Value);
             }
+        }
+
+        private sealed class SystemUsageRow
+        {
+            public int UsageId { get; init; }
+            public Guid UsageUuid { get; init; }
+            public Guid SystemUuid { get; init; }
+            public string SystemName { get; init; } = string.Empty;
+            public Guid? CriticalityUuid { get; init; }
+            public string? CriticalityName { get; init; }
+            public int? CriticalityRank { get; init; }
         }
 
         private class ContractRow

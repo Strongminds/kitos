@@ -299,14 +299,15 @@ namespace Tests.Integration.Presentation.Web.Tools.External
             string? odataFilter = null,
             string? odataOrderBy = null,
             int? top = null,
-            int? skip = null)
+            int? skip = null,
+            bool includeSystemUsages = false)
         {
             var cookie = await HttpApi.GetCookieAsync(OrganizationRole.GlobalAdmin);
 
             var queryParameters = new List<string>
             {
                 $"organizationUuid={organizationUuid:D}",
-                "$expand=ContractsAtHighestCriticality"
+                includeSystemUsages ? "$expand=ContractsAtHighestCriticality,ItSystemUsages" : "$expand=ContractsAtHighestCriticality"
             };
 
             if (!string.IsNullOrWhiteSpace(odataFilter))
