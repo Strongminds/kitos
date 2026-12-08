@@ -22,8 +22,7 @@ namespace Core.DomainServices.Repositories.Contract
 
         public IQueryable<ItContractSupplierOverviewReadModel> GetByContractId(int contractId)
         {
-            return repository.AsQueryable().Where(x => x.SourceContractIds.Contains(contractId) ||
-                                                      x.ContractsAtHighestCriticality.Any(c => c.ContractId == contractId));
+            return repository.AsQueryable().Where(x => x.SourceContractIds.Contains(contractId));
         }
 
         public ItContractSupplierOverviewReadModel Add(ItContractSupplierOverviewReadModel model)

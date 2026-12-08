@@ -1,5 +1,4 @@
 ﻿using System;
-using Core.DomainModel.BackgroundJobs;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
 
@@ -88,14 +87,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                 table: "ItContractSupplierOverviewItSystemUsageReadModels",
                 columns: new[] { "ParentId", "ItSystemUsageId" },
                 unique: true);
-
-            migrationBuilder.Sql($"""
-                INSERT INTO dbo."PendingReadModelUpdates" ("SourceId", "CreatedAt", "Category")
-                SELECT MIN("Id"), NOW() AT TIME ZONE 'UTC', {(int)PendingReadModelUpdateSourceCategory.ItContract_SupplierOverview}
-                FROM dbo."ItContract"
-                WHERE "SupplierId" IS NOT NULL
-                GROUP BY "OrganizationId", "SupplierId";
-                """);
         }
 
         /// <inheritdoc />
