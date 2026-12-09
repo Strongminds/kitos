@@ -78,7 +78,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             _roleAssignmentsServiceMock =
                 new Mock<IRoleAssignmentService<DataProcessingRegistrationRight, DataProcessingRegistrationRole,
                     DataProcessingRegistration>>();
-            var dataProcessingRegistrationOversightDateRepositoryMock = new Mock<IGenericRepository<DataProcessingRegistrationOversightDate>>();
             var oversightOptionAssignmentServiceMock = new Mock<IDataProcessingRegistrationOversightOptionsAssignmentService>();
             _sdpRepositoryMock = new Mock<IGenericRepository<SubDataProcessor>>();
             var systemAssignmentServiceMock = new Mock<IDataProcessingRegistrationSystemAssignmentService>();
@@ -117,7 +116,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
                 _namingServiceMock.Object,
                 _oversightDateRepositoryMock.Object,
                 _roleAssignmentsServiceMock.Object,
-                dataProcessingRegistrationOversightDateRepositoryMock.Object,
                 oversightOptionAssignmentServiceMock.Object,
                 _sdpRepositoryMock.Object,
                 systemAssignmentServiceMock.Object,
@@ -1486,45 +1484,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         [Theory]
         [InlineData(true)]
         [InlineData(false)]
-        public void Can_Create_With_OversightData_IsOversightCompleted(bool inputIsNull)
-        {
-            //Arrange
-            var oversightData = new UpdatedDataProcessingRegistrationOversightDataParameters()
-            {
-                IsOversightCompleted = (inputIsNull ? (YesNoUndecidedOption?)null : A<YesNoUndecidedOption>()).AsChangedValue()
-            };
-            var (organizationUuid, parameters, createdRegistration, _) = SetupCreateScenarioPrerequisites(oversightData: oversightData);
-            SetupGetFromRepository(createdRegistration);
-
-            //Act
-            var result = _sut.Create(organizationUuid, parameters);
-
-            //Assert
-            AssertCreatedRegistrationNameAndId(createdRegistration, result);
-            AssertDBControlSaveChanges();
-        }
-
-        [Fact]
-        public void Can_Create_With_OversightData_IsOversightCompleted_Set_To_NoChanges()
-        {
-            //Arrange
-            var oversightData = new UpdatedDataProcessingRegistrationOversightDataParameters()
-            {
-                IsOversightCompleted = OptionalValueChange<YesNoUndecidedOption?>.None
-            };
-            var (organizationUuid, parameters, dpr, _) = SetupCreateScenarioPrerequisites(oversightData: oversightData);
-            SetupGetFromRepository(dpr);
-
-            //Act
-            var result = _sut.Create(organizationUuid, parameters);
-
-            //Assert
-            Assert.True(result.Ok);
-        }
-
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
         public void Can_Create_With_OversightData_OversightCompletedRemark(bool inputIsNull)
         {
             //Arrange
@@ -1572,7 +1531,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
                 OversightDates = dates.FromNullable<IEnumerable<UpdatedDataProcessingRegistrationOversightDate>>().AsChangedValue()
             };
             var (organizationUuid, parameters, createdRegistration, transaction) = SetupCreateScenarioPrerequisites(oversightData: oversightData);
-            createdRegistration.IsOversightCompleted = YesNoUndecidedOption.Yes;
             SetupGetFromRepository(createdRegistration);
             
             //Act
@@ -1995,7 +1953,7 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             parameters.OversightOptionUuid = OptionalValueChange<Guid?>.None;
 
             var transaction = ExpectTransaction();
-            SetupGetFromRepository(new DataProcessingRegistration() { Uuid = registrationUuid, IsOversightCompleted = YesNoUndecidedOption.Yes, Organization = new Organization() { Uuid = A<Guid>() } });
+            SetupGetFromRepository(new DataProcessingRegistration() { Uuid = registrationUuid, Organization = new Organization() { Uuid = A<Guid>() } });
             AllowReadsReturns();
 
             // Act
@@ -2017,7 +1975,7 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             parameters.OversightOptionUuid = OptionalValueChange<Guid?>.With(oversightOptionUuid);
 
             var transaction = ExpectTransaction();
-            SetupGetFromRepository(new DataProcessingRegistration { Uuid = registrationUuid, IsOversightCompleted = YesNoUndecidedOption.Yes, Organization = new Organization() { Uuid = A<Guid>() } });
+            SetupGetFromRepository(new DataProcessingRegistration { Uuid = registrationUuid, Organization = new Organization() { Uuid = A<Guid>() } });
             _identityResolverMock.Setup(x => x.ResolveDbId<DataProcessingOversightOption>(oversightOptionUuid)).Returns(oversightOptionId);
             AllowReadsReturns();
 
@@ -2040,7 +1998,7 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             parameters.OversightOptionUuid = OptionalValueChange<Guid?>.With(oversightOptionUuid);
 
             var transaction = ExpectTransaction();
-            SetupGetFromRepository(new DataProcessingRegistration { Uuid = registrationUuid, IsOversightCompleted = YesNoUndecidedOption.Yes,
+            SetupGetFromRepository(new DataProcessingRegistration { Uuid = registrationUuid,
                 Organization = new Organization() { Uuid = A<Guid>() }
             });
             _identityResolverMock.Setup(x => x.ResolveDbId<DataProcessingOversightOption>(oversightOptionUuid)).Returns(Maybe<int>.None);
@@ -2074,7 +2032,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             {
                 Id = registrationId,
                 OversightDates = new List<DataProcessingRegistrationOversightDate>{oversightDate},
-                IsOversightCompleted = YesNoUndecidedOption.Yes,
                 Uuid = registrationUuid,
                 Organization = new Organization() { Uuid = A<Guid>() },
             };
@@ -2111,7 +2068,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             var dpr = new DataProcessingRegistration
             {
                 OversightDates = new List<DataProcessingRegistrationOversightDate> { oversightDate },
-                IsOversightCompleted = YesNoUndecidedOption.Yes,
                 Uuid = registrationUuid,
                 Organization = new Organization() { Uuid = A<Guid>() },
             };
@@ -2148,7 +2104,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             var dpr = new DataProcessingRegistration
             {
                 OversightDates = new List<DataProcessingRegistrationOversightDate> { oversightDate },
-                IsOversightCompleted = YesNoUndecidedOption.Yes,
                 Uuid = registrationUuid,
                 Organization = new Organization() { Uuid = A<Guid>() }
             };
@@ -2214,6 +2169,33 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         }
 
         [Fact]
+        public void Update_OversightDates_Returns_Forbidden_Before_Removing_Existing_Dates()
+        {
+            var dpr = new DataProcessingRegistration { Uuid = A<Guid>() };
+            dpr.AssignOversightDate(DateTime.Today, string.Empty, null, null, null);
+            var newDate = new UpdatedDataProcessingRegistrationOversightDate { CompletedAt = DateTime.Today.AddDays(1) };
+            var parameters = new DataProcessingRegistrationModificationParameters
+            {
+                Oversight = new UpdatedDataProcessingRegistrationOversightDataParameters
+                {
+                    OversightDates = new[] { newDate }.FromNullable<IEnumerable<UpdatedDataProcessingRegistrationOversightDate>>().AsChangedValue()
+                }
+            };
+            SetupGetFromRepository(dpr);
+            AllowReadsReturns();
+            _authorizationModelMock
+                .Setup(x => x.AuthorizeUpdate(dpr, It.IsAny<UpdatedDataProcessingRegistrationOversightDateParameters>()))
+                .Returns((Result<bool, OperationError>)false);
+
+            var result = _sut.Update(dpr.Uuid, parameters);
+
+            Assert.True(result.Failed);
+            Assert.Equal(OperationFailure.Forbidden, result.Error.FailureType);
+            Assert.Equal(DateTime.Today, Assert.Single(dpr.OversightDates).OversightDate);
+            _oversightDateRepositoryMock.Verify(x => x.Delete(It.IsAny<DataProcessingRegistrationOversightDate>()), Times.Never);
+        }
+
+        [Fact]
         public void Can_DeleteOversightDate()
         {
             // Arrange
@@ -2230,7 +2212,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             {
                 Id = registrationId,
                 OversightDates = new List<DataProcessingRegistrationOversightDate> { oversightDate },
-                IsOversightCompleted = YesNoUndecidedOption.Yes,
                 Uuid = registrationUuid
             };
 

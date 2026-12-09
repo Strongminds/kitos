@@ -46,7 +46,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         private readonly Mock<IDataProcessingRegistrationBasisForTransferAssignmentService> _basisForTransferAssignmentServiceMock;
         private readonly Mock<IDataProcessingRegistrationOversightOptionsAssignmentService> _oversightOptionAssignmentServiceMock;
         private readonly Mock<IOrganizationalUserContext> _userContextMock;
-        private readonly Mock<IGenericRepository<DataProcessingRegistrationOversightDate>> _dprOversightDaterepositoryMock;
         private readonly Mock<IGenericRepository<SubDataProcessor>> _sdpRepositoryMock;
         private readonly Mock<IOrganizationService> _organizationServiceMock;
         private readonly Mock<IGenericRepository<DataProcessingRegistrationOversightDate>> _oversightDateRepositoryMock;
@@ -68,7 +67,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             _basisForTransferAssignmentServiceMock = new Mock<IDataProcessingRegistrationBasisForTransferAssignmentService>();
             _oversightOptionAssignmentServiceMock = new Mock<IDataProcessingRegistrationOversightOptionsAssignmentService>();
             _userContextMock = new Mock<IOrganizationalUserContext>();
-            _dprOversightDaterepositoryMock = new Mock<IGenericRepository<DataProcessingRegistrationOversightDate>>();
             _sdpRepositoryMock = new Mock<IGenericRepository<SubDataProcessor>>();
             _organizationServiceMock = new Mock<IOrganizationService>();
             _oversightDateRepositoryMock = new Mock<IGenericRepository<DataProcessingRegistrationOversightDate>>();
@@ -88,7 +86,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
                 _oversightOptionAssignmentServiceMock.Object,
                 _transactionManagerMock.Object,
                 _userContextMock.Object,
-                _dprOversightDaterepositoryMock.Object,
                 _sdpRepositoryMock.Object,
                 _organizationServiceMock.Object,
                 _oversightDateRepositoryMock.Object,
@@ -1600,16 +1597,20 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         }
 
         [Fact]
-        public void Can_Update_IsOversightCompleted()
+        public void Update_IsOversightCompleted_Returns_Computed_Status_And_Preserves_Dates()
         {
-            Test_Command_Which_ModifiesState_With_Success(registration =>
-            {
-                //Arrange
-                var oversightCompleted = A<YesNoUndecidedOption>();
+            var id = A<int>();
+            var registration = new DataProcessingRegistration();
+            registration.AssignOversightDate(DateTime.Today.AddDays(-1), A<string>(), null, null, null);
+            ExpectRepositoryGetToReturn(id, registration);
+            ExpectAllowModifyReturns(registration, true);
 
-                //Act
-                return _sut.UpdateIsOversightCompleted(registration.Id, oversightCompleted);
-            });
+            var result = _sut.UpdateIsOversightCompleted(id, YesNoUndecidedOption.No);
+
+            Assert.True(result.Ok);
+            Assert.Equal(YesNoUndecidedOption.Yes, result.Value.IsOversightCompleted);
+            Assert.Single(registration.OversightDates);
+            _repositoryMock.Verify(x => x.Update(registration), Times.Never);
         }
 
         [Fact]
@@ -1629,7 +1630,7 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         {
             //Arrange
             var id = A<int>();
-            var registration = new DataProcessingRegistration{ IsOversightCompleted = YesNoUndecidedOption.Yes};
+            var registration = new DataProcessingRegistration();
             var oversightDate = A<DateTime>();
             var oversightRemark = A<string>();
             var oversightReportLink = A<string>();

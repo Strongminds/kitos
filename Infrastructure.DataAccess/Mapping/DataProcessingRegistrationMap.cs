@@ -8,6 +8,7 @@ namespace Infrastructure.DataAccess.Mapping
     {
         public void Configure(EntityTypeBuilder<DataProcessingRegistration> builder)
         {
+            builder.Ignore(x => x.IsOversightCompleted);
             builder.Property(x => x.Name).HasMaxLength(DataProcessingRegistrationConstraints.MaxNameLength).IsRequired();
 
             builder.HasIndex(x => new { x.OrganizationId, x.Name }).IsUnique().HasDatabaseName("UX_NameUniqueToOrg");

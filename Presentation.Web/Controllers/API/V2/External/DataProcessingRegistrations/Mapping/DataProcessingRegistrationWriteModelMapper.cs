@@ -205,10 +205,6 @@ namespace Presentation.Web.Controllers.API.V2.External.DataProcessingRegistratio
                     ? dto.OversightIntervalRemark!.AsChangedValue()
                     : OptionalValueChange<string>.None,
 
-                IsOversightCompleted = rule.MustUpdate(x => x.Oversight!.IsOversightCompleted)
-                    ? (dto.IsOversightCompleted?.ToYesNoUndecidedOption()).AsChangedValue()
-                    : OptionalValueChange<YesNoUndecidedOption?>.None,
-
                 OversightCompletedRemark = rule.MustUpdate(x => x.Oversight!.OversightCompletedRemark)
                     ? dto.OversightCompletedRemark!.AsChangedValue()
                     : OptionalValueChange<string>.None,

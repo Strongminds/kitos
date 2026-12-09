@@ -64,8 +64,10 @@ namespace Tests.Integration.Presentation.Web.GDPR
             Assert.Equal(name3, page2.Single().Name);
         }
 
-        [Fact]
-        public async Task ReadModels_Contain_Correct_Content()
+        [Theory]
+        [InlineData(-1, YesNoUndecidedChoice.Yes)]
+        [InlineData(1, YesNoUndecidedChoice.No)]
+        public async Task ReadModels_Contain_Correct_Content(int oversightDaysFromToday, YesNoUndecidedChoice expectedOversightStatus)
         {
             //Arrange
             var name = A<string>();
@@ -79,8 +81,7 @@ namespace Tests.Integration.Presentation.Web.GDPR
             var organizationUuid = DefaultOrgUuid;
             var isAgreementConcluded = A<YesNoIrrelevantChoice>();
             var oversightInterval = A<OversightIntervalChoice>();
-            var oversightCompleted = YesNoUndecidedChoice.Yes;
-            var oversightDate = DateTime.SpecifyKind(A<DateTime>().Date.AddHours(12), DateTimeKind.Utc);
+            var oversightDate = DateTime.UtcNow.Date.AddDays(oversightDaysFromToday).AddHours(12);
             var oversightRemark = A<string>();
             var oversightReportLink = A<string>();
             var oversightReportLinkName = A<string>();
@@ -143,7 +144,6 @@ namespace Tests.Integration.Presentation.Web.GDPR
                 new DataProcessingRegistrationOversightWriteRequestDTO
                 {
                     OversightScheduledInspectionDate = oversightScheduledInspectionDate,
-                    IsOversightCompleted = oversightCompleted,
                     OversightDates = new[] { new ModifyOversightDateDTO
                     {
                         CompletedAt = oversight.CompletedAt,
@@ -183,7 +183,7 @@ namespace Tests.Integration.Presentation.Web.GDPR
             Assert.Equal(refUrl, readModel.MainReferenceUrl);
             Assert.Equal(refUserAssignedId, readModel.MainReferenceUserAssignedId);
             Assert.Equal(oversightInterval.ToIntervalOption(), readModel.OversightInterval);
-            Assert.Equal(oversightCompleted.ToYesNoUndecidedOption(), readModel.IsOversightCompleted);
+            Assert.Equal(expectedOversightStatus.ToYesNoUndecidedOption(), readModel.IsOversightCompleted);
             AssertDateEqual(oversightScheduledInspectionDate, readModel.OversightScheduledInspectionDate);
             Assert.Equal(dataProcessor.Name, readModel.DataProcessorNamesAsCsv);
             Assert.Equal(dataProcessor.Cvr, readModel.DataProcessorCvrsAsCsv);
