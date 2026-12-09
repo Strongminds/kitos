@@ -828,9 +828,6 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<int?>("IsAgreementConcluded")
                         .HasColumnType("integer");
 
-                    b.Property<int?>("IsOversightCompleted")
-                        .HasColumnType("integer");
-
                     b.Property<DateTime>("LastChanged")
                         .HasColumnType("timestamp without time zone");
 

@@ -339,7 +339,10 @@ namespace Core.DomainModel.GDPR
             }
         }
 
-        public YesNoUndecidedOption? IsOversightCompleted { get; set; }
+        public YesNoUndecidedOption IsOversightCompleted =>
+            GetLatestOversight().Select(x => x.OversightDate.Date <= DateTime.Today).GetValueOrDefault()
+                ? YesNoUndecidedOption.Yes
+                : YesNoUndecidedOption.No;
 
         public string OversightCompletedRemark { get; set; }
 
@@ -352,18 +355,6 @@ namespace Core.DomainModel.GDPR
 
         public virtual ICollection<DataProcessingRegistrationOversightDate> OversightDates { get; set; } = new List<DataProcessingRegistrationOversightDate>();
 
-
-        public Maybe<IEnumerable<DataProcessingRegistrationOversightDate>> SetOversightCompleted(YesNoUndecidedOption completed)
-        {
-            IsOversightCompleted = completed;
-            if (IsOversightCompleted != YesNoUndecidedOption.Yes)
-            {
-                var oversightDatesToBeRemoved = OversightDates.ToList();
-                OversightDates.Clear();
-                return Maybe<IEnumerable<DataProcessingRegistrationOversightDate>>.Some(oversightDatesToBeRemoved);
-            }
-            return Maybe<IEnumerable<DataProcessingRegistrationOversightDate>>.None;
-        }
 
         public virtual ICollection<ItContract.ItContract> AssociatedContracts { get; set; } = new List<ItContract.ItContract>();
         public int? MainContractId { get; set; }
@@ -429,8 +420,6 @@ namespace Core.DomainModel.GDPR
         
         public Result<DataProcessingRegistrationOversightDate, OperationError> AssignOversightDate(DateTime oversightDate, string oversightRemark, string oversightReportLink, string oversightReportLinkName, int? oversightOptionId)
         {
-            if (IsOversightCompleted != YesNoUndecidedOption.Yes)
-                IsOversightCompleted = YesNoUndecidedOption.Yes;
             if (oversightRemark == null) throw new ArgumentNullException(nameof(oversightRemark));
 
             var newOversightDate = new DataProcessingRegistrationOversightDate
@@ -497,9 +486,6 @@ namespace Core.DomainModel.GDPR
 
             OversightDates.Remove(oversightDate.Value);
             
-            if(!OversightDates.Any())
-                IsOversightCompleted = YesNoUndecidedOption.No;
-
             return oversightDate.Value;
         }
 

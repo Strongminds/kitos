@@ -3,6 +3,7 @@ using System.Linq;
 using Core.Abstractions.Extensions;
 using Core.Abstractions.Types;
 using Core.DomainModel.GDPR.Read;
+using Core.DomainModel.Shared;
 using Core.DomainServices.Extensions;
 using Core.DomainServices.Queries.DataProcessingRegistrations;
 
@@ -71,7 +72,7 @@ namespace Core.DomainServices.Repositories.GDPR
                 .Distinct();
         }
 
-        public IQueryable<DataProcessingRegistrationReadModel> GetReadModelsMustUpdateToChangeActiveState()
+        public IQueryable<DataProcessingRegistrationReadModel> GetReadModelsWithStaleDateDependentFields()
         {
 
             var now = DateTime.Now;
@@ -89,7 +90,11 @@ namespace Core.DomainServices.Repositories.GDPR
             
             var idsOfReadModelsWhichMustUpdate = expiringReadModelIds.Concat(activatingReadModelIds).Distinct().ToList();
 
-            return _repository.AsQueryable().ByIds(idsOfReadModelsWhichMustUpdate);
+            var startOfTomorrow = now.Date.AddDays(1);
+            return _repository.AsQueryable().Where(model =>
+                idsOfReadModelsWhichMustUpdate.Contains(model.Id) ||
+                model.IsOversightCompleted !=
+                (model.LatestOversightDate < startOfTomorrow ? YesNoUndecidedOption.Yes : YesNoUndecidedOption.No));
         }
     }
 }

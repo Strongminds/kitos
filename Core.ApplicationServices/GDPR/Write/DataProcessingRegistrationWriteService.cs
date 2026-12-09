@@ -47,7 +47,6 @@ namespace Core.ApplicationServices.GDPR.Write
         private readonly IDataProcessingRegistrationRepository _repository;
         private readonly IGenericRepository<DataProcessingRegistrationOversightDate> _oversightDateRepository;
         private readonly IRoleAssignmentService<DataProcessingRegistrationRight, DataProcessingRegistrationRole, DataProcessingRegistration> _roleAssignmentsService;
-        private readonly IGenericRepository<DataProcessingRegistrationOversightDate> _dataProcessingRegistrationOversightDateRepository;
         private readonly IDataProcessingRegistrationOversightOptionsAssignmentService _oversightOptionAssignmentService;
         private readonly IGenericRepository<SubDataProcessor> _sdpRepository;
         private readonly IDataProcessingRegistrationSystemAssignmentService _systemAssignmentService;
@@ -66,7 +65,7 @@ namespace Core.ApplicationServices.GDPR.Write
             ITransactionManager transactionManager,
             IDatabaseControl databaseControl,
             IAssignmentUpdateService assignmentUpdateService, 
-            IAuthorizationContext authorizationContext, IDataProcessingRegistrationNamingService namingService, IGenericRepository<DataProcessingRegistrationOversightDate> oversightDateRepository, IRoleAssignmentService<DataProcessingRegistrationRight, DataProcessingRegistrationRole, DataProcessingRegistration> roleAssignmentsService, IGenericRepository<DataProcessingRegistrationOversightDate> dataProcessingRegistrationOversightDateRepository, IDataProcessingRegistrationOversightOptionsAssignmentService oversightOptionAssignmentService, IGenericRepository<SubDataProcessor> sdpRepository, IDataProcessingRegistrationSystemAssignmentService systemAssignmentService, IDataProcessingRegistrationDataProcessorAssignmentService dataProcessingRegistrationDataProcessorAssignmentService, IDataProcessingRegistrationInsecureCountriesAssignmentService countryAssignmentService, IDataProcessingRegistrationBasisForTransferAssignmentService basisForTransferAssignmentService, IDataProcessingRegistrationDataResponsibleAssignmentService dataResponsibleAssignmentService, IDataProcessingRegistrationRepository repository)
+            IAuthorizationContext authorizationContext, IDataProcessingRegistrationNamingService namingService, IGenericRepository<DataProcessingRegistrationOversightDate> oversightDateRepository, IRoleAssignmentService<DataProcessingRegistrationRight, DataProcessingRegistrationRole, DataProcessingRegistration> roleAssignmentsService, IDataProcessingRegistrationOversightOptionsAssignmentService oversightOptionAssignmentService, IGenericRepository<SubDataProcessor> sdpRepository, IDataProcessingRegistrationSystemAssignmentService systemAssignmentService, IDataProcessingRegistrationDataProcessorAssignmentService dataProcessingRegistrationDataProcessorAssignmentService, IDataProcessingRegistrationInsecureCountriesAssignmentService countryAssignmentService, IDataProcessingRegistrationBasisForTransferAssignmentService basisForTransferAssignmentService, IDataProcessingRegistrationDataResponsibleAssignmentService dataResponsibleAssignmentService, IDataProcessingRegistrationRepository repository)
         {
             _entityIdentityResolver = entityIdentityResolver;
             _referenceService = referenceService;
@@ -79,7 +78,6 @@ namespace Core.ApplicationServices.GDPR.Write
             _namingService = namingService;
             _oversightDateRepository = oversightDateRepository;
             _roleAssignmentsService = roleAssignmentsService;
-            _dataProcessingRegistrationOversightDateRepository = dataProcessingRegistrationOversightDateRepository;
             _oversightOptionAssignmentService = oversightOptionAssignmentService;
             _sdpRepository = sdpRepository;
             _systemAssignmentService = systemAssignmentService;
@@ -402,7 +400,6 @@ namespace Core.ApplicationServices.GDPR.Write
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightOptionsRemark, (registration, remark) => UpdateOversightOptionRemark(registration.Id, remark)))
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightInterval, (registration, interval) => UpdateOversightInterval(registration.Id, interval ?? YearMonthIntervalOption.Undecided)))
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightIntervalRemark, (registration, remark) => UpdateOversightIntervalRemark(registration.Id, remark)))
-                .Bind(r => r.WithOptionalUpdate(parameters.IsOversightCompleted, (registration, completed) => UpdateIsOversightCompleted(registration.Id, completed ?? YesNoUndecidedOption.Undecided)))
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightCompletedRemark, (registration, remark) => UpdateOversightCompletedRemark(registration.Id, remark)))
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightScheduledInspectionDate, (registration, date) => UpdateOversightScheduledInspectionDate(registration.Id, date)))
                 .Bind(r => r.WithOptionalUpdate(parameters.OversightDates, UpdateOversightDates));
@@ -412,19 +409,6 @@ namespace Core.ApplicationServices.GDPR.Write
             return Modify<DataProcessingRegistration>(id, registration =>
             {
                 registration.OversightCompletedRemark = remark;
-                return registration;
-            });
-        }
-
-        private Result<DataProcessingRegistration, OperationError> UpdateIsOversightCompleted(int id, YesNoUndecidedOption isOversightCompleted)
-        {
-            return Modify<DataProcessingRegistration>(id, registration =>
-            {
-                var oversightDates = registration.SetOversightCompleted(isOversightCompleted);
-                if (oversightDates.HasValue)
-                {
-                    oversightDates.Value.ToList().ForEach(_dataProcessingRegistrationOversightDateRepository.Delete);
-                }
                 return registration;
             });
         }
@@ -468,6 +452,11 @@ namespace Core.ApplicationServices.GDPR.Write
 
         private Maybe<OperationError> UpdateOversightDates(DataProcessingRegistration dpr, Maybe<IEnumerable<UpdatedDataProcessingRegistrationOversightDate>> oversightDates)
         {
+            var newDates = oversightDates.GetValueOrFallback(Enumerable.Empty<UpdatedDataProcessingRegistrationOversightDate>()).ToList();
+            var authorizationError = AuthorizeOversightDateReplacements(dpr, newDates);
+            if (authorizationError.HasValue)
+                return authorizationError;
+
             // As this is "dumb" data (i.e. we don't know if two with equal data is supposed to be the same or two different registrations) we first remove all before assigning new values.
             var oldDates = dpr.OversightDates.ToList();
             foreach (var oldDate in oldDates)
@@ -478,10 +467,7 @@ namespace Core.ApplicationServices.GDPR.Write
                     return new OperationError($"Failed to remove old oversight date with Id: {oldDate.Id}. Error message: {removeResult.Error.Message.GetValueOrEmptyString()}", removeResult.Error.FailureType);
             }
 
-            if (oversightDates.IsNone)
-                return Maybe<OperationError>.None;
-
-            foreach (var newDate in oversightDates.Value)
+            foreach (var newDate in newDates)
             {
                 var oversightOptionIdResult = ResolveOversightOptionId(newDate.OversightOptionUuid);
                 if (oversightOptionIdResult.Failed)
@@ -494,6 +480,27 @@ namespace Core.ApplicationServices.GDPR.Write
 
                 if (assignResult.Failed)
                     return new OperationError($"Failed to assign new oversight date with Date: {newDate.CompletedAt} and Remark: {newDate.Remark}. Error message: {assignResult.Error.Message.GetValueOrEmptyString()}", assignResult.Error.FailureType);
+            }
+
+            return Maybe<OperationError>.None;
+        }
+
+        private Maybe<OperationError> AuthorizeOversightDateReplacements(
+            DataProcessingRegistration dpr, IEnumerable<UpdatedDataProcessingRegistrationOversightDate> newDates)
+        {
+            foreach (var date in newDates)
+            {
+                var parameters = new UpdatedDataProcessingRegistrationOversightDateParameters
+                {
+                    CompletedAt = date.CompletedAt.AsChangedValue(),
+                    Remark = date.Remark == null ? OptionalValueChange<string>.None : date.Remark.AsChangedValue(),
+                    OversightReportLink = date.OversightReportLink == null ? OptionalValueChange<string>.None : date.OversightReportLink.AsChangedValue(),
+                    OversightReportLinkName = date.OversightReportLinkName == null ? OptionalValueChange<string>.None : date.OversightReportLinkName.AsChangedValue(),
+                    OversightOptionUuid = date.OversightOptionUuid.HasValue ? date.OversightOptionUuid.AsChangedValue() : OptionalValueChange<Guid?>.None
+                };
+                var error = AuthorizeUpdate(dpr, parameters);
+                if (error.HasValue)
+                    return error;
             }
 
             return Maybe<OperationError>.None;

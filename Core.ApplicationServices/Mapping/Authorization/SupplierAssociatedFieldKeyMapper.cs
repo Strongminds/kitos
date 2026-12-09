@@ -13,7 +13,6 @@ namespace Core.ApplicationServices.Mapping.Authorization
     {
         private readonly Dictionary<string, string> _dataProcessingParameterToSupplierFieldMap = new()
         {
-            { nameof(UpdatedDataProcessingRegistrationOversightDataParameters.IsOversightCompleted), ObjectHelper.GetPropertyPath<DataProcessingRegistration>(x => x.IsOversightCompleted) },
             { nameof(UpdatedDataProcessingRegistrationOversightDateParameters.CompletedAt), ObjectHelper.GetPropertyPath<DataProcessingRegistrationOversightDate>(x => x.OversightDate) },
             { nameof(UpdatedDataProcessingRegistrationOversightDateParameters.Remark), ObjectHelper.GetPropertyPath<DataProcessingRegistrationOversightDate>(x => x.OversightRemark)},
             { nameof(UpdatedDataProcessingRegistrationOversightDateParameters.OversightReportLink), ObjectHelper.GetPropertyPath<DataProcessingRegistrationOversightDate>(x => x.OversightReportLink) },

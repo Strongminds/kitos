@@ -848,7 +848,6 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
 
             var input = CreateOversightRequest(
                 withOversightOptions ? new[] { oversightOption!.Uuid } : Array.Empty<Guid>(),
-                withOversightDates ? YesNoUndecidedChoice.Yes : EnumRange.AllExcept(YesNoUndecidedChoice.Yes).RandomItem(),
                 withOversightDates ? new[] { oversightDate1, oversightDate2 } : Array.Empty<ModifyOversightDateDTO>());
 
             var request = new CreateDataProcessingRegistrationRequestDTO
@@ -884,7 +883,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             var oversightDate2 = CreateOversightDate();
             var oversightOption1 = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, organization.Uuid, 1, 0)).OrderBy(_ => A<int>()).First();
 
-            var input1 = CreateOversightRequest(new[] { oversightOption1.Uuid }, YesNoUndecidedChoice.Yes, new[] { oversightDate1, oversightDate2 });
+            var input1 = CreateOversightRequest(new[] { oversightOption1.Uuid }, new[] { oversightDate1, oversightDate2 });
 
 
             //Act - Update empty DPR
@@ -898,7 +897,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             var oversightDate4 = CreateOversightDate();
             var oversightOption2 = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, organization.Uuid, 1, 1)).OrderBy(x => A<int>()).First();
 
-            var input2 = CreateOversightRequest(new[] { oversightOption2.Uuid }, YesNoUndecidedChoice.Yes, new[] { oversightDate3, oversightDate4 });
+            var input2 = CreateOversightRequest(new[] { oversightOption2.Uuid }, new[] { oversightDate3, oversightDate4 });
 
             var updatedDpr2 = await DataProcessingRegistrationV2Helper.PatchOversightAsync(token, newDpr.Uuid, input2);
 
@@ -1071,7 +1070,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             Configure(f => f.Inject(false)); //Make sure no master is added when faking the inputs
             var externalReferenceInputs = Many<ExternalReferenceDataWriteRequestDTO>().Transform(WithRandomMaster).ToList();
 
-            var oversightInput = CreateOversightRequest(new[] { oversightOption.Uuid }, YesNoUndecidedChoice.Yes, new[] { oversightDate1, oversightDate2 });
+            var oversightInput = CreateOversightRequest(new[] { oversightOption.Uuid }, new[] { oversightDate1, oversightDate2 });
 
             var request = new CreateDataProcessingRegistrationRequestDTO()
             {
@@ -1123,7 +1122,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             var oversightDate1 = CreateOversightDate();
             var oversightOption1 = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, organization.Uuid, 1, 0)).OrderBy(x => A<int>()).First();
 
-            var oversightRequest1 = CreateOversightRequest(new[] { oversightOption1.Uuid }, YesNoUndecidedChoice.Yes, new[] { oversightDate1 });
+            var oversightRequest1 = CreateOversightRequest(new[] { oversightOption1.Uuid }, new[] { oversightDate1 });
 
             var user1 = await CreateUser(organization.Uuid);
             var role1 = (await DataProcessingRegistrationV2Helper.GetRolesAsync(token, organization.Uuid, 0, 1)).First();
@@ -1165,7 +1164,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             var oversightDate2 = CreateOversightDate();
             var oversightOption2 = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, organization.Uuid, 1, 1)).OrderBy(x => A<int>()).First();
 
-            var oversightRequest2 = CreateOversightRequest(new[] { oversightOption2.Uuid }, YesNoUndecidedChoice.Yes, new[] { oversightDate2 });
+            var oversightRequest2 = CreateOversightRequest(new[] { oversightOption2.Uuid }, new[] { oversightDate2 });
 
             var user2 = await CreateUser(organization.Uuid);
             var role2 = (await DataProcessingRegistrationV2Helper.GetRolesAsync(token, organization.Uuid, 1, 1)).First();
@@ -1533,11 +1532,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
                 new CreateDataProcessingRegistrationRequestDTO
                 {
                     Name = CreateName(),
-                    OrganizationUuid = org.Uuid,
-                    Oversight = new DataProcessingRegistrationOversightWriteRequestDTO
-                    {
-                        IsOversightCompleted = YesNoUndecidedChoice.Yes
-                    }
+                    OrganizationUuid = org.Uuid
                 });
 
             var oversightOption = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, org.Uuid, 1, 0)).First();
@@ -1561,11 +1556,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
                 new CreateDataProcessingRegistrationRequestDTO
                 {
                     Name = CreateName(),
-                    OrganizationUuid = org.Uuid,
-                    Oversight = new DataProcessingRegistrationOversightWriteRequestDTO
-                    {
-                        IsOversightCompleted = YesNoUndecidedChoice.Yes
-                    }
+                    OrganizationUuid = org.Uuid
                 });
 
             var oversightOptions = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, org.Uuid, 10, 0)).ToList();
@@ -1595,11 +1586,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
                 new CreateDataProcessingRegistrationRequestDTO
                 {
                     Name = CreateName(),
-                    OrganizationUuid = org.Uuid,
-                    Oversight = new DataProcessingRegistrationOversightWriteRequestDTO
-                    {
-                        IsOversightCompleted = YesNoUndecidedChoice.Yes
-                    }
+                    OrganizationUuid = org.Uuid
                 });
 
             var oversightOptions = (await OptionV2ApiHelper.GetOptionsAsync(OptionV2ApiHelper.ResourceName.DataProcessingRegistrationOversight, org.Uuid, 10, 0)).ToList();
@@ -1640,11 +1627,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
                 new CreateDataProcessingRegistrationRequestDTO
                 {
                     Name = CreateName(),
-                    OrganizationUuid = org.Uuid,
-                    Oversight = new DataProcessingRegistrationOversightWriteRequestDTO
-                    {
-                        IsOversightCompleted = YesNoUndecidedChoice.Yes
-                    }
+                    OrganizationUuid = org.Uuid
                 });
 
             var createRequest = A<ModifyOversightDateDTO>();
@@ -1688,7 +1671,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             Assert.Null(actual.OversightOptionsRemark);
             Assert.Equal(OversightIntervalChoice.Undecided, actual.OversightInterval);
             Assert.Null(actual.OversightIntervalRemark);
-            Assert.Equal(YesNoUndecidedChoice.Undecided, actual.IsOversightCompleted);
+            Assert.Equal(YesNoUndecidedChoice.No, actual.IsOversightCompleted);
             Assert.Null(actual.OversightCompletedRemark);
             Assert.Empty(actual.OversightDates);
         }
@@ -1699,7 +1682,8 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             Assert.Equal(expected.OversightOptionsRemark, actual.OversightOptionsRemark);
             Assert.Equal(expected.OversightInterval, actual.OversightInterval);
             Assert.Equal(expected.OversightIntervalRemark, actual.OversightIntervalRemark);
-            Assert.Equal(expected.IsOversightCompleted, actual.IsOversightCompleted);
+            var latestOversightDate = expected.OversightDates?.Max(x => (DateTime?)x.CompletedAt);
+            Assert.Equal(latestOversightDate < DateTime.Today.AddDays(1) ? YesNoUndecidedChoice.Yes : YesNoUndecidedChoice.No, actual.IsOversightCompleted);
             Assert.Equal(expected.OversightCompletedRemark, actual.OversightCompletedRemark);
             DateTimeTestHelper.AssertEqual(expected.OversightScheduledInspectionDate, actual.OversightScheduledInspectionDate);
             AssertOversightDates(expected.OversightDates, actual.OversightDates);
@@ -1815,7 +1799,7 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
 
         #region Creaters
 
-        private DataProcessingRegistrationOversightWriteRequestDTO CreateOversightRequest(IEnumerable<Guid> oversightOptionUuids, YesNoUndecidedChoice isOversightCompleted, IEnumerable<ModifyOversightDateDTO> oversightDates)
+        private DataProcessingRegistrationOversightWriteRequestDTO CreateOversightRequest(IEnumerable<Guid> oversightOptionUuids, IEnumerable<ModifyOversightDateDTO> oversightDates)
         {
             return new DataProcessingRegistrationOversightWriteRequestDTO()
             {
@@ -1823,7 +1807,6 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
                 OversightOptionsRemark = A<string>(),
                 OversightInterval = A<OversightIntervalChoice>(),
                 OversightIntervalRemark = A<string>(),
-                IsOversightCompleted = isOversightCompleted,
                 OversightCompletedRemark = A<string>(),
                 OversightScheduledInspectionDate = A<DateTime>(),
                 OversightDates = oversightDates.ToList()

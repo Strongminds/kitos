@@ -38,51 +38,6 @@ namespace Tests.Unit.Presentation.Web.Authorization
            _sut = new SupplierAssociatedFieldsService(_supplierDomainServiceMock.Object, _mapperMock.Object);
         }
 
-        [Fact]
-        public void HasAnySupplierChanges_Returns_True_If_Dpr_Has_Supplier_Changes()
-        {
-            //Arrange
-            var oversight = new UpdatedDataProcessingRegistrationOversightDataParameters
-            {
-                IsOversightCompleted = A<YesNoUndecidedOption?>().AsChangedValue()
-            };
-
-            var parameters = new DataProcessingRegistrationModificationParameters()
-            {
-                Oversight = oversight
-            };
-
-            var keys = ExpectMapParametersReturns(parameters.GetChangedPropertyKeys(_existingDpr), _existingDpr);
-
-            ExpectAnySupplierChangesReturns(keys, true);
-
-            //Act
-            var result = _sut.HasAnySupplierChanges(parameters, _existingDpr, _organizationUuid);
-
-            //Assert
-            Assert.True(result);
-        }
-
-        [Fact]
-        public void HasOnlySupplierChanges_Returns_False_If_OversightDate_Has_Non_Supplier_Changes()
-        {
-            var oversight = new UpdatedDataProcessingRegistrationOversightDataParameters();
-            oversight.IsOversightCompleted = A<YesNoUndecidedOption?>().AsChangedValue();
-
-            var parameters = new DataProcessingRegistrationModificationParameters()
-            {
-                Oversight = oversight
-            };
-
-
-            var keys = ExpectMapParametersReturns(parameters.GetChangedPropertyKeys(_existingDpr), _existingDpr);
-
-            ExpectOnlySupplierChangesReturns(keys, false);
-            var result = _sut.HasOnlySupplierChanges(parameters, _existingDpr, _organizationUuid);
-
-            Assert.False(result);
-        }
-
         [Theory]
         [InlineData(true, false, false, false, false, false)]
         [InlineData(false, true, false, false, false, false)]
