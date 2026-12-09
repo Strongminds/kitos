@@ -24,11 +24,11 @@ namespace Presentation.Web.Models.API.V2.Request.SystemUsage
         [MaxLength(ItSystemUsage.DefaultMaxLength)]
         public string? LocalCallName { get; set; }
         /// <summary>
-        /// Optional classification of the registered data
-        /// Constraint: If an update changes this field, the option identified must be currently available in the organization context
+        /// Replaces the classifications of the registered data.
+        /// An empty list or an explicit null clears the selections.
+        /// New selections must be available in the organization.
         /// </summary>
-        [NonEmptyGuid]
-        public Guid? DataClassificationUuid { get; set; }
+        public IEnumerable<Guid>? DataClassificationUuids { get; set; }
         /// <summary>
         /// Notes relevant to the system usage within the organization
         /// </summary>
@@ -86,6 +86,12 @@ namespace Presentation.Web.Models.API.V2.Request.SystemUsage
         /// </summary>
         [SupplierField]
         public SimpleLinkDTO? CriticalityLevelDocumentation { get; set; }
+        /// <summary>
+        /// Note about the criticality of this system usage.
+        /// Max length: 1000
+        /// </summary>
+        [MaxLength(ItSystemUsage.CriticalityNoteMaxLength)]
+        public string? CriticalityNote { get; set; }
         /// <summary>
         /// The general purpose of this system usage.
         /// Max length: 1000

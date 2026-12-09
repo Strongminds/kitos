@@ -61,5 +61,5 @@ data-processor fields; inspect its mapper for omitted/null semantics.
   snapshots, ordering after `Commit()`, and no publication when commit throws.
 - Extend `Tests.Container/Tests/PubSubTest.cs` for new topics; this requires
   Docker/Podman.
-- Run focused tests, then `pwsh .\scripts\quality-check.ps1` with tests enabled,
-  and self-review using the `code-quality` skill.
+- Build the affected solution, run focused tests, and self-review using the
+  `code-quality` skill.

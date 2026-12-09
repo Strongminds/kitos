@@ -32,6 +32,7 @@ namespace Presentation.Web.Infrastructure.OData
             RegisterEntitySet<ItSystemUsageOverviewReadModel>(builder, "ItSystemUsageOverviewReadModels");
             RegisterEntitySet<ItContractOverviewReadModel>(builder, "ItContractOverviewReadModels");
             RegisterEntitySet<ItContractSupplierOverviewReadModel>(builder, "ItContractSupplierOverviewReadModels");
+            builder.EntityType<ItContractSupplierOverviewReadModel>().Ignore(x => x.SourceContractIds);
             RegisterEntitySet<DataProcessingRegistrationReadModel>(builder, "DataProcessingRegistrationReadModels");
 
             // ExternalReference is a navigation target on ItSystem, ItSystemUsage, ItContract etc.

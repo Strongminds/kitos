@@ -35,6 +35,7 @@ namespace Core.DomainModel.ItSystemUsage
     {
         public const int LongProperyMaxLength = 200;
         public const int PurposeMaxLength = 1000;
+        public const int CriticalityNoteMaxLength = 1000;
         public const int DefaultMaxLength = 100;
         public const int LinkNameMaxLength = 150;
 
@@ -260,7 +261,6 @@ namespace Core.DomainModel.ItSystemUsage
 
         public virtual ArchiveTestLocation ArchiveTestLocation { get; set; }
 
-        public int? ItSystemCategoriesId { get; set; }
         public int? SystemUsageCriticalityLevelId { get; set; }
         public virtual SystemUsageCriticalityLevel SystemUsageCriticalityLevel { get; set; }
 
@@ -268,8 +268,9 @@ namespace Core.DomainModel.ItSystemUsage
 
         public string CriticalityLevelDocumentationUrl { get; set; }
         public string CriticalityLevelDocumentationName { get; set; }
+        public string CriticalityNote { get; private set; }
 
-        public virtual ItSystemCategories ItSystemCategories { get; set; }
+        public virtual ICollection<ItSystemUsageDataClassification> DataClassifications { get; set; } = [];
 
         public UserCount? UserCount { get; set; }
         public IsDataProcessingAgreementRequired? IsDataProcessingAgreementRequired { get; set; }
@@ -299,6 +300,20 @@ namespace Core.DomainModel.ItSystemUsage
         private void SetCriticalityFieldsLastChanged()
         {
             CriticalityFieldsLastChanged = DateTime.UtcNow;
+        }
+
+        public Maybe<OperationError> UpdateCriticalityNote(string note)
+        {
+            if (note is { Length: > CriticalityNoteMaxLength })
+                return new OperationError($"Criticality note exceeds the maximum length of {CriticalityNoteMaxLength} characters.", OperationFailure.BadInput);
+
+            if (note != CriticalityNote)
+            {
+                CriticalityNote = note;
+                SetCriticalityFieldsLastChanged();
+            }
+
+            return Maybe<OperationError>.None;
         }
 
         public void UpdateCriticalityLevelDocumentationUrl(string value)
@@ -602,22 +617,11 @@ namespace Core.DomainModel.ItSystemUsage
             return Maybe<OperationError>.None;
         }
 
-        public void ResetSystemCategories()
+        public void UpdateDataClassifications(IEnumerable<ItSystemCategories> classifications)
         {
-            ItSystemCategoriesId = null;
-        }
-
-        public Maybe<OperationError> UpdateSystemCategories(ItSystemCategories newValue)
-        {
-            if (newValue == null)
-                throw new ArgumentNullException(nameof(newValue));
-
-            if (ItSystemCategories == null || ItSystemCategories.Id != newValue.Id)
-            {
-                ItSystemCategories = newValue;
-            }
-
-            return Maybe<OperationError>.None;
+            classifications
+                .Select(classification => new ItSystemUsageDataClassification(this, classification))
+                .MirrorTo(DataClassifications, assignment => assignment.ItSystemCategoryId);
         }
 
         public Maybe<OperationError> UpdateSystemVersion(string version)
@@ -1343,7 +1347,7 @@ namespace Core.DomainModel.ItSystemUsage
 
         private Maybe<ItSystemUsageValidationError> CheckLifeCycleValidity()
         {
-            return LifeCycleStatus is (LifeCycleStatusType.NotInUse or LifeCycleStatusType.Pilot)
+            return LifeCycleStatus == LifeCycleStatusType.NotInUse
                 ? ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle
                 : Maybe<ItSystemUsageValidationError>.None;
         }

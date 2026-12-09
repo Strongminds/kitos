@@ -240,7 +240,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage
                         ValidTo = systemUsageExpirationDate
                     },
                     NumberOfExpectedUsers = UserIntervalDtoFromUerCount(userCount),
-                    DataClassificationUuid = dataClassification.Uuid,
+                    DataClassificationUuids = [dataClassification.Uuid],
                     SystemUsageCriticalityLevelUuid = criticalityLevel.Uuid,
                     Purpose = generalPurpose,
                 }).WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
@@ -364,8 +364,7 @@ namespace Tests.Integration.Presentation.Web.SystemUsage
             Assert.Equal(system.Uuid.ToString("D"), readModel.ItSystemUuid);
             Assert.Equal(businessType.Uuid, readModel.ItSystemBusinessTypeUuid);
             Assert.Equal(businessType.Name, readModel.ItSystemBusinessTypeName);
-            Assert.Equal(dataClassification.Uuid, readModel.ItSystemCategoriesUuid);
-            Assert.Equal(dataClassification.Name, readModel.ItSystemCategoriesName);
+            Assert.Equal(dataClassification.Name, readModel.DataClassificationNamesAsCsv);
             Assert.Equal(organizationId, readModel.ItSystemRightsHolderId);
             Assert.Equal(newRightsHolder.Name, readModel.ItSystemRightsHolderName);
             Assert.Equal(newRightsHolder.Cvr, readModel.ItSystemRightsHolderCvr);

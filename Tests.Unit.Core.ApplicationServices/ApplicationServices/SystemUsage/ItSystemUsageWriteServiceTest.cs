@@ -473,7 +473,8 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             itSystemUsage.Contracts.Add(CreateContractAssociation(organization));
             itSystemUsage.Contracts.Add(CreateContractAssociation(organization, newContract));
             var dataClassificationId = A<Guid>();
-            var itSystemCategories = new ItSystemCategories { Id = A<int>(), Uuid = dataClassificationId };
+            var itSystemCategories = new ItSystemCategories { Id = 1, Uuid = dataClassificationId };
+            var secondClassification = new ItSystemCategories { Id = 2, Uuid = A<Guid>() };
             var input = new SystemUsageUpdateParameters
             {
                 GeneralProperties = new UpdatedSystemUsageGeneralProperties
@@ -482,7 +483,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
                     LocalSystemId = A<string>().AsChangedValue(),
                     SystemVersion = A<string>().AsChangedValue(),
                     Notes = A<string>().AsChangedValue(),
-                    DataClassificationUuid = Maybe<Guid>.Some(dataClassificationId).AsChangedValue(),
+                    DataClassificationUuids = Maybe<IEnumerable<Guid>>.Some([dataClassificationId, secondClassification.Uuid]).AsChangedValue(),
                     LifeCycleStatus = A<LifeCycleStatusType?>().AsChangedValue(),
                     ValidFrom = Maybe<DateTime>.Some(DateTime.Now).AsChangedValue(),
                     ValidTo = Maybe<DateTime>.Some(DateTime.Now.AddDays(Math.Abs(A<short>()))).AsChangedValue(),
@@ -495,6 +496,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
 
             SetupBasicCreateThenUpdatePrerequisites(organizationUuid, organization, systemUuid, itSystem, itSystemUsage);
             ExpectGetItSystemCategoryReturns(itSystemUsage.OrganizationId, dataClassificationId, (itSystemCategories, true));
+            ExpectGetItSystemCategoryReturns(itSystemUsage.OrganizationId, secondClassification.Uuid, (secondClassification, true));
             ExpectGetContractReturns(newContractId, newContract);
 
             //Act
@@ -510,7 +512,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             Assert.Equal(generalProperties.LocalSystemId.NewValue, itSystemUsage.LocalSystemId);
             Assert.Equal(generalProperties.SystemVersion.NewValue, itSystemUsage.Version);
             Assert.Equal(generalProperties.Notes.NewValue, itSystemUsage.Note);
-            Assert.Equal(generalProperties.DataClassificationUuid.NewValue.Value, itSystemUsage.ItSystemCategories.Uuid);
+            Assert.Equal(new[] { itSystemCategories, secondClassification }, itSystemUsage.DataClassifications.Select(x => x.ItSystemCategories));
             Assert.Equal(generalProperties.LifeCycleStatus.NewValue, itSystemUsage.LifeCycleStatus);
             Assert.Equal(generalProperties.ValidFrom.NewValue.Value.Date, itSystemUsage.Concluded);
             Assert.Equal(generalProperties.ValidTo.NewValue.Value.Date, itSystemUsage.ExpirationDate);
@@ -528,7 +530,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             {
                 GeneralProperties = new UpdatedSystemUsageGeneralProperties
                 {
-                    DataClassificationUuid = Maybe<Guid>.Some(dataClassificationId).AsChangedValue(),
+                    DataClassificationUuids = Maybe<IEnumerable<Guid>>.Some([dataClassificationId]).AsChangedValue(),
                 }
             };
 
@@ -552,7 +554,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             {
                 GeneralProperties = new UpdatedSystemUsageGeneralProperties
                 {
-                    DataClassificationUuid = Maybe<Guid>.Some(dataClassificationId).AsChangedValue(),
+                    DataClassificationUuids = Maybe<IEnumerable<Guid>>.Some([dataClassificationId]).AsChangedValue(),
                 }
             };
 
@@ -564,6 +566,61 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
 
             //Assert
             AssertFailure(createResult, OperationFailure.BadInput, transactionMock);
+        }
+
+        [Fact]
+        public void Update_With_Duplicate_DataClassificationUuids_Rejects_Replacement()
+        {
+            var (usage, transaction, _) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(availableClassification.Uuid, availableClassification.Uuid));
+
+            AssertFailureWithErrorMessageContent(result, OperationFailure.BadInput, "UUIDs must be unique", transaction);
+            Assert.Same(existingAssignment, Assert.Single(usage.DataClassifications));
+        }
+
+        [Fact]
+        public void Update_With_Selected_Unavailable_DataClassification_Retains_It_And_Adds_Available_Classification()
+        {
+            var (usage, transaction, existingClassification) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, existingClassification.Uuid, (existingClassification, false));
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(existingClassification.Uuid, availableClassification.Uuid));
+
+            Assert.True(result.Ok);
+            Assert.Contains(existingAssignment, usage.DataClassifications);
+            var newAssignment = Assert.Single(usage.DataClassifications, assignment => assignment != existingAssignment);
+            Assert.Same(availableClassification, newAssignment.ItSystemCategories);
+            AssertTransactionCommitted(transaction);
+        }
+
+        [Theory]
+        [InlineData(false, "Invalid data classification UUID")]
+        [InlineData(true, "is not available in the organization")]
+        public void Update_With_Invalid_DataClassification_After_Available_Classification_Rejects_Replacement(
+            bool classificationExists, string expectedMessage)
+        {
+            var (usage, transaction, _) = SetupDataClassificationUpdate();
+            var existingAssignment = Assert.Single(usage.DataClassifications);
+            var availableClassification = CreateDataClassification();
+            var invalidClassification = CreateDataClassification();
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, availableClassification.Uuid, (availableClassification, true));
+            ExpectGetItSystemCategoryReturns(usage.OrganizationId, invalidClassification.Uuid,
+                classificationExists
+                    ? Maybe<(ItSystemCategories, bool)>.Some((invalidClassification, false))
+                    : Maybe<(ItSystemCategories, bool)>.None);
+
+            var result = _sut.Update(usage.Uuid, CreateDataClassificationUpdate(availableClassification.Uuid, invalidClassification.Uuid));
+
+            AssertFailureWithErrorMessageContent(result, OperationFailure.BadInput, expectedMessage, transaction);
+            Assert.Contains(invalidClassification.Uuid.ToString(), result.Error.Message.GetValueOrEmptyString());
+            Assert.Same(existingAssignment, Assert.Single(usage.DataClassifications));
         }
 
         [Fact]
@@ -721,7 +778,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             itSystemUsage.Concluded = concluded;
             itSystemUsage.ExpirationDate = expirationDate;
             itSystemUsage.UserCount = userCount;
-            itSystemUsage.ItSystemCategories = itSystemCategories;
+            itSystemUsage.UpdateDataClassifications([itSystemCategories]);
             itSystemUsage.MainContract = itContractItSystemUsage;
 
             var input = new SystemUsageUpdateParameters
@@ -747,7 +804,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             Assert.Equal(expirationDate, itSystemUsage.ExpirationDate);
             Assert.Equal(concluded, itSystemUsage.Concluded);
             Assert.Equal(userCount, itSystemUsage.UserCount);
-            Assert.Equal(itSystemCategories, itSystemUsage.ItSystemCategories);
+            Assert.Same(itSystemCategories, Assert.Single(itSystemUsage.DataClassifications).ItSystemCategories);
             Assert.Equal(itContractItSystemUsage, itSystemUsage.MainContract);
         }
 
@@ -2110,6 +2167,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             ExpectUpdateRegisterTypesReturns(itSystemUsage, registerTypeUuids, registerTypeUuids.Select(uuid => new RegisterType { Uuid = uuid, Id = A<int>() }).ToList());
 
             var purpose = A<string>();
+            var criticalityNote = A<string>();
             var businessCritical = A<DataOptions?>();
             var hostedAt = A<HostedAt?>();
             var directoryDoc = A<NamedLink>();
@@ -2166,6 +2224,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
                 GeneralProperties = new UpdatedSystemUsageGeneralProperties
                 {
                     Purpose = purpose.AsChangedValue(),
+                    CriticalityNote = criticalityNote.AsChangedValue(),
                     BusinessCritical = businessCritical.AsChangedValue(),
                     HostedAt = hostedAt.AsChangedValue(),
                     SystemUsageCriticalityLevelUuid = Maybe<Guid>.None.AsChangedValue()
@@ -2178,6 +2237,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             Assert.Same(itSystemUsage, createResult.Value);
             AssertTransactionCommitted(transactionMock);
             Assert.Equal(purpose, itSystemUsage.GeneralPurpose);
+            Assert.Equal(criticalityNote, itSystemUsage.CriticalityNote);
             Assert.Equal(businessCritical, itSystemUsage.isBusinessCritical);
             Assert.NotNull(itSystemUsage.CriticalityFieldsLastChanged);
             Assert.Equal(hostedAt, itSystemUsage.HostedAt);
@@ -4179,6 +4239,33 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
         private ExternalReferenceProperties CreateExternalReferenceProperties()
         {
             return new ExternalReferenceProperties(A<string>(), A<string>(), A<string>(), A<bool>());
+        }
+
+        private (ItSystemUsage usage, Mock<IDatabaseTransaction> transaction, ItSystemCategories classification) SetupDataClassificationUpdate()
+        {
+            var (_, _, transaction, _, _, usage) = CreateBasicTestVariables();
+            var classification = CreateDataClassification();
+            usage.UpdateDataClassifications([classification]);
+            ExpectGetSystemUsageReturns(usage.Uuid, usage);
+            SetupAuthorizationModelReturns();
+            ExpectAllowModifyReturns(usage, true);
+            return (usage, transaction, classification);
+        }
+
+        private ItSystemCategories CreateDataClassification()
+        {
+            return new ItSystemCategories { Id = A<int>(), Uuid = A<Guid>() };
+        }
+
+        private static SystemUsageUpdateParameters CreateDataClassificationUpdate(params Guid[] classificationUuids)
+        {
+            return new SystemUsageUpdateParameters
+            {
+                GeneralProperties = new UpdatedSystemUsageGeneralProperties
+                {
+                    DataClassificationUuids = Maybe<IEnumerable<Guid>>.Some(classificationUuids).AsChangedValue()
+                }
+            };
         }
 
         private void ExpectGetItSystemCategoryReturns(int organizationId, Guid dataClassificationId, Maybe<(ItSystemCategories, bool)> result)

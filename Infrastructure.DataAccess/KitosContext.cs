@@ -192,6 +192,7 @@ namespace Infrastructure.DataAccess
         public DbSet<ItContractOverviewReadModelSystemRelation> ItContractOverviewReadModelSystemRelations { get; set; }
         public DbSet<ItContractSupplierOverviewReadModel> ItContractSupplierOverviewReadModels { get; set; }
         public DbSet<ItContractSupplierOverviewAtCriticalityContractReadModel> ItContractSupplierOverviewAtCriticalityContractReadModels { get; set; }
+        public DbSet<ItContractSupplierOverviewItSystemUsageReadModel> ItContractSupplierOverviewItSystemUsageReadModels { get; set; }
         public DbSet<StsOrganizationConnection> StsOrganizationConnections { get; set; }
         public DbSet<StsOrganizationChangeLog> StsOrganizationChangeLogs { get; set; }
         public DbSet<StsOrganizationConsequenceLog> StsOrganizationConsequenceLogs { get; set; }

@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using Core.Abstractions.Types;
 using Core.ApplicationServices.Model.SystemUsage.Write;
 using Core.DomainModel.ItContract;
@@ -26,6 +27,75 @@ namespace Tests.Unit.Core.Model
                 Id = A<int>(),
                 OrganizationId = A<int>()
             };
+        }
+
+        [Fact]
+        public void UpdateDataClassifications_Replaces_And_Clears_Selections()
+        {
+            var existing = new ItSystemCategories { Id = 1 };
+            var retained = new ItSystemCategories { Id = 2 };
+            var added = new ItSystemCategories { Id = 3 };
+            _sut.UpdateDataClassifications([existing, retained]);
+            var retainedAssignment = _sut.DataClassifications.Single(x => x.ItSystemCategoryId == retained.Id);
+
+            _sut.UpdateDataClassifications([retained, added]);
+
+            Assert.Collection(_sut.DataClassifications,
+                assignment => Assert.Same(retainedAssignment, assignment),
+                assignment =>
+                {
+                    Assert.Same(added, assignment.ItSystemCategories);
+                    Assert.Equal(added.Id, assignment.ItSystemCategoryId);
+                    Assert.Same(_sut, assignment.ItSystemUsage);
+                    Assert.Equal(_sut.Id, assignment.ItSystemUsageId);
+                });
+
+            _sut.UpdateDataClassifications([]);
+
+            Assert.Empty(_sut.DataClassifications);
+        }
+
+        [Fact]
+        public void UpdateCriticalityNote_Enforces_Maximum_Length()
+        {
+            var note = new string('a', ItSystemUsage.CriticalityNoteMaxLength);
+
+            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            Assert.NotNull(_sut.CriticalityFieldsLastChanged);
+
+            var result = _sut.UpdateCriticalityNote(note + "a");
+
+            Assert.Equal(OperationFailure.BadInput, result.Value.FailureType);
+            Assert.Equal(note, _sut.CriticalityNote);
+        }
+
+        [Fact]
+        public void UpdateCriticalityNote_UpdatesCriticalityFieldsLastChanged_WhenCleared()
+        {
+            Assert.True(_sut.UpdateCriticalityNote(A<string>()).IsNone);
+            var beforeChange = GetCriticalityTimestampAfterClockAdvances();
+
+            var result = _sut.UpdateCriticalityNote(null);
+
+            Assert.True(result.IsNone);
+            Assert.Null(_sut.CriticalityNote);
+            AssertCriticalityFieldsLastChanged(beforeChange);
+        }
+
+        [Theory]
+        [InlineData("Existing note")]
+        [InlineData(null)]
+        public void UpdateCriticalityNote_PreservesCriticalityFieldsLastChanged_WhenUnchanged(string? note)
+        {
+            _sut.UpdateIsBusinessCritical(DataOptions.YES);
+            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            var beforeChange = GetCriticalityTimestampAfterClockAdvances();
+
+            var result = _sut.UpdateCriticalityNote(note);
+
+            Assert.True(result.IsNone);
+            Assert.Equal(note, _sut.CriticalityNote);
+            AssertCriticalityFieldsLastChanged(beforeChange, false);
         }
 
         [Fact]
@@ -1187,6 +1257,7 @@ namespace Tests.Unit.Core.Model
             };
 
             var validity = itSystemUsage.CheckSystemValidity();
+            Assert.True(itSystemUsage.IsActiveAccordingToLifeCycle);
             Assert.True(validity.Result);
         }
 
@@ -1236,12 +1307,15 @@ namespace Tests.Unit.Core.Model
                 validity.ValidationErrors);
         }
 
-        [Fact]
-        public void Invalid_When_EndDate_Passed_And_MainContract_Is_Inactive()
+        [Theory]
+        [InlineData(null)]
+        [InlineData(LifeCycleStatusType.Pilot)]
+        public void Invalid_When_EndDate_Passed_And_MainContract_Is_Inactive(LifeCycleStatusType? status)
         {
             var itSystemUsage = new ItSystemUsage
             {
                 ExpirationDate = DateTime.UtcNow.AddDays(-1),
+                LifeCycleStatus = status,
                 MainContract = new ItContractItSystemUsage { ItContract = new ItContract { Terminated = DateTime.UtcNow.AddDays(-1) } }
             };
 
@@ -1257,15 +1331,13 @@ namespace Tests.Unit.Core.Model
                 validity.ValidationErrors);
         }
 
-        [Theory]
-        [InlineData(LifeCycleStatusType.NotInUse)]
-        [InlineData(LifeCycleStatusType.Pilot)]
-        public void Invalid_When_All_Validation_Sources_Have_Errors(LifeCycleStatusType status)
+        [Fact]
+        public void Invalid_When_All_Validation_Sources_Have_Errors()
         {
             var itSystemUsage = new ItSystemUsage
             {
                 ExpirationDate = DateTime.UtcNow.AddDays(-1),
-                LifeCycleStatus = status,
+                LifeCycleStatus = LifeCycleStatusType.NotInUse,
                 MainContract = new ItContractItSystemUsage { ItContract = new ItContract { Terminated = DateTime.UtcNow.AddDays(-1) } }
             };
 
@@ -1377,10 +1449,6 @@ namespace Tests.Unit.Core.Model
                 new List<ItSystemUsageValidationError> { ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle }
             ],
             [
-                LifeCycleStatusType.Pilot, null!,
-                new List<ItSystemUsageValidationError> { ItSystemUsageValidationError.NotOperationalAccordingToLifeCycle }
-            ],
-            [
                 (LifeCycleStatusType?)null!, new ItContractItSystemUsage {ItContract = new ItContract {Terminated = DateTime.UtcNow.AddDays(-1)}},
                 new List<ItSystemUsageValidationError> {ItSystemUsageValidationError.MainContractNotActive}
             ],
@@ -1412,6 +1480,7 @@ namespace Tests.Unit.Core.Model
             new object[] {LifeCycleStatusType.Operational, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {LifeCycleStatusType.PhasingIn, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {LifeCycleStatusType.PhasingOut, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
+            new object[] {LifeCycleStatusType.Pilot, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {null!, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), null!},
             new object[] {null!, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), new ItContractItSystemUsage{ ItContract = new ItContract{ Active = true} }},
             new object[] { LifeCycleStatusType.PhasingOut, DateTime.UtcNow.AddDays(-1), DateTime.UtcNow.AddDays(1), new ItContractItSystemUsage{ ItContract = new ItContract{ Active = true} }},
@@ -1605,6 +1674,13 @@ namespace Tests.Unit.Core.Model
         public void UpdateTechnicalSystemTypes_Throws_WhenNull()
         {
             Assert.Throws<ArgumentNullException>(() => _sut.UpdateTechnicalSystemTypes(null));
+        }
+
+        private DateTime GetCriticalityTimestampAfterClockAdvances()
+        {
+            var timestamp = Assert.IsType<DateTime>(_sut.CriticalityFieldsLastChanged);
+            Assert.True(SpinWait.SpinUntil(() => DateTime.UtcNow > timestamp, TimeSpan.FromSeconds(1)));
+            return timestamp;
         }
 
         private void AssertCriticalityFieldsLastChanged(DateTime? beforeChange, bool expectChange = true)

@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using Core.Abstractions.Types;
 using Core.ApplicationServices.Contract.ReadModels;
 using Core.DomainModel.Organization;
@@ -36,7 +35,7 @@ namespace Presentation.Web.Controllers.API.V1.OData
 
             return _readModelsService
                 .GetByOrganizationId(orgDbId.Value)
-                .Match(onSuccess: q => Ok(q.ToList()), onFailure: FromOperationError);
+                .Match(onSuccess: query => Ok(query), onFailure: FromOperationError);
         }
     }
 }

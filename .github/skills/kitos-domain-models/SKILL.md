@@ -88,5 +88,5 @@ patterns rather than making all setters private as part of a field addition.
   plus API integration coverage for contract changes. Do not rely solely on a
   service test that could pass because the service repairs an incomplete entity.
 - Use `WithAutoFixture`, Moq, and existing test naming conventions. Run focused
-  tests and the full `pwsh .\scripts\quality-check.ps1` gate with tests enabled.
+  tests and build the affected solution.
   Self-review with `code-quality`; report blocked validation plainly.

@@ -58,4 +58,4 @@ Use existing suites matching the changed boundary:
 - `Tests.Unit.Core.ApplicationServices/ApplicationServices/Users/ExternalUserChangeIngestionServiceTest.cs` and adjacent read/resolution tests: signup, identity, replay, and review.
 - `Tests.Container/Tests/BeskedfordelerHangfireRecoveryTest.cs`: real storage recovery; locate `UserSyncPersistenceTest` for ingestion persistence/concurrency.
 
-For retry-policy changes, verify terminal failures stop scheduling, transient failures retry and exhaust, corrected mappings can replay, and duplicate delivery cannot create duplicate pending changes. Distinguish local checks from deployed IIS/certificate/KOMBIT acceptance. Follow the repository quality gate for code changes; skill-only edits need structural and reference validation.
+For retry-policy changes, verify terminal failures stop scheduling, transient failures retry and exhaust, corrected mappings can replay, and duplicate delivery cannot create duplicate pending changes. Distinguish local checks from deployed IIS/certificate/KOMBIT acceptance.

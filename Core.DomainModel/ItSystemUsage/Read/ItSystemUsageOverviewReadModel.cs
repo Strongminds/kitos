@@ -69,9 +69,7 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public int? ItSystemRightsHolderId { get; set; }
         public string ItSystemRightsHolderName { get; set; }
         public string ItSystemRightsHolderCvr { get; set; }
-        public int? ItSystemCategoriesId { get; set; }
-        public Guid? ItSystemCategoriesUuid { get; set; }
-        public string ItSystemCategoriesName { get; set; }
+        public string DataClassificationNamesAsCsv { get; set; }
         public string ItSystemKLEIdsAsCsv { get; set; }
         public string ItSystemKLENamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewTaskRefReadModel> ItSystemTaskRefs { get; set; } = []; // Adding TaskRefs as collection to enable indexed search
@@ -117,6 +115,7 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public string SystemUsageCriticalityLevelName { get; set; }
         public string CriticalityLevelDocumentationUrl { get; set; }
         public string CriticalityLevelDocumentationName { get; set; }
+        public string CriticalityNote { get; set; }
         public string TechnicalSystemTypeNamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewTechnicalSystemTypeReadModel> TechnicalSystemTypes { get; set; } = [];
         public string DependsOnInterfacesNamesAsCsv { get; set; }

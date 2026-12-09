@@ -5,8 +5,10 @@ using System.Threading.Tasks;
 using Core.DomainModel.BackgroundJobs;
 using Core.DomainModel.ItContract;
 using Core.DomainModel.ItContract.Read;
+using Core.DomainModel.ItSystem;
 using Core.DomainModel.Organization;
 using Presentation.Web.Models.API.V2.Request.Contract;
+using Presentation.Web.Models.API.V2.Request.SystemUsage;
 using Presentation.Web.Models.API.V2.Response.Organization;
 using Tests.Integration.Presentation.Web.Tools;
 using Tests.Integration.Presentation.Web.Tools.External;
@@ -109,6 +111,65 @@ namespace Tests.Integration.Presentation.Web.Contract
         }
 
         [Fact]
+        public async Task Returns_All_Connected_Systems_With_Only_The_Highest_System_Criticality()
+        {
+            var organizationUuid = _organization.Uuid;
+            var supplier = await CreateOrganizationAsync(cvr: CreateCvr());
+            var newSupplier = await CreateOrganizationAsync(cvr: CreateCvr());
+            var token = await GetGlobalToken();
+            var contractCriticality = (await OptionV2ApiHelper.GetOptionsAsync(
+                OptionV2ApiHelper.ResourceName.CriticalityTypes, organizationUuid, 25, 0)).First();
+            var systemCriticalities = (await OptionV2ApiHelper.GetOptionsAsync(
+                OptionV2ApiHelper.ResourceName.ItSystemUsageCriticalityTypes, organizationUuid, 25, 0))
+                .Select(x => x.Uuid).ToArray();
+            var rankedOptions = DatabaseAccess.MapFromEntitySet<SystemUsageCriticalityLevel, SystemUsageCriticalityLevel[]>(repository =>
+                repository.AsQueryable().Where(x => systemCriticalities.Contains(x.Uuid)).OrderBy(x => x.Priority).ToArray());
+            var low = rankedOptions.First();
+            var high = rankedOptions.Last();
+            Assert.True(high.Priority > low.Priority);
+
+            var sharedSystem = await CreateItSystemAsync(organizationUuid);
+            var otherSystem = await CreateItSystemAsync(organizationUuid);
+            var sharedUsage = await TakeSystemIntoUsageAsync(sharedSystem.Uuid, organizationUuid);
+            var otherUsage = await TakeSystemIntoUsageAsync(otherSystem.Uuid, organizationUuid);
+            await SetSystemCriticality(token, sharedUsage.Uuid, low.Uuid);
+            await SetSystemCriticality(token, otherUsage.Uuid, high.Uuid);
+
+            var before = DateTime.UtcNow;
+            var rankedContractUuid = await CreateContractWithSupplierAndCriticality(organizationUuid, supplier.Uuid, contractCriticality.Uuid, A<string>());
+            var unrankedContract = await CreateItContractAsync(organizationUuid);
+            await SetContractSupplier(token, unrankedContract.Uuid, supplier.Uuid);
+            await SetContractSystemUsages(token, rankedContractUuid, sharedUsage.Uuid);
+            await SetContractSystemUsages(token, unrankedContract.Uuid, sharedUsage.Uuid, otherUsage.Uuid);
+            await ReadModelTestTools.WaitForReadModelQueueDepletion(before);
+
+            var row = Assert.Single(await ItContractV2Helper.QuerySupplierOverviewReadModel(organizationUuid, includeSystemUsages: true));
+            Assert.Equal(rankedContractUuid, Assert.Single(row.ContractsAtHighestCriticality).ContractUuid);
+            Assert.Equal(new[] { sharedUsage.Uuid, otherUsage.Uuid }.OrderBy(x => x), row.ItSystemUsages.Select(x => x.ItSystemUsageUuid).OrderBy(x => x));
+            Assert.Contains(sharedSystem.Name, row.ItSystemUsagesCsv);
+            Assert.Contains(otherSystem.Name, row.ItSystemUsagesCsv);
+            Assert.Equal(high.Uuid, row.HighestSystemCriticalityUuid);
+            Assert.Equal(high.Name, row.HighestSystemCriticalityName);
+            Assert.Equal(high.Priority, row.HighestSystemCriticalityRank);
+
+            before = DateTime.UtcNow;
+            await SetSystemCriticality(token, otherUsage.Uuid, low.Uuid);
+            await ReadModelTestTools.WaitForReadModelQueueDepletion(before);
+
+            row = Assert.Single(await ItContractV2Helper.QuerySupplierOverviewReadModel(organizationUuid, includeSystemUsages: true));
+            Assert.Equal(low.Uuid, row.HighestSystemCriticalityUuid);
+
+            before = DateTime.UtcNow;
+            await SetContractSupplier(token, unrankedContract.Uuid, newSupplier.Uuid);
+            await ReadModelTestTools.WaitForReadModelQueueDepletion(before);
+
+            var rows = await ItContractV2Helper.QuerySupplierOverviewReadModel(organizationUuid, includeSystemUsages: true);
+            row = Assert.Single(rows, x => x.SupplierUuid == supplier.Uuid);
+            Assert.Equal(sharedUsage.Uuid, Assert.Single(row.ItSystemUsages).ItSystemUsageUuid);
+            Assert.Equal(2, Assert.Single(rows, x => x.SupplierUuid == newSupplier.Uuid).ItSystemUsages.Count);
+        }
+
+        [Fact]
         public async Task Supports_Filter_Sort_And_Paging_On_Supplier_Overview()
         {
             var organizationUuid = _organization.Uuid;
@@ -201,7 +262,7 @@ namespace Tests.Integration.Presentation.Web.Contract
                 repository.AsQueryable().Any(organization => organization.Uuid == supplier.Uuid)));
         }
 
-        private async Task CreateContractWithSupplierAndCriticality(
+        private async Task<Guid> CreateContractWithSupplierAndCriticality(
             Guid organizationUuid,
             Guid supplierUuid,
             Guid criticalityUuid,
@@ -210,17 +271,38 @@ namespace Tests.Integration.Presentation.Web.Contract
             var token = await GetGlobalToken();
             var contract = await CreateItContractAsync(organizationUuid, contractName);
 
-            await ItContractV2Helper.SendPatchContractSupplierAsync(token, contract.Uuid,
-                new ContractSupplierDataWriteRequestDTO
-                {
-                    OrganizationUuid = supplierUuid
-                });
+            await SetContractSupplier(token, contract.Uuid, supplierUuid);
 
             await ItContractV2Helper.SendPatchContractGeneralDataAsync(token, contract.Uuid,
                 new ContractGeneralDataWriteRequestDTO
                 {
                     CriticalityUuid = criticalityUuid
                 });
+
+            return contract.Uuid;
+        }
+
+        private static async Task SetContractSupplier(string token, Guid contractUuid, Guid supplierUuid)
+        {
+            using var response = await ItContractV2Helper.SendPatchContractSupplierAsync(token, contractUuid,
+                new ContractSupplierDataWriteRequestDTO
+                {
+                    OrganizationUuid = supplierUuid
+                });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        private static async Task SetContractSystemUsages(string token, Guid contractUuid, params Guid[] usageUuids)
+        {
+            using var response = await ItContractV2Helper.SendPatchSystemUsagesAsync(token, contractUuid, usageUuids);
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        }
+
+        private static async Task SetSystemCriticality(string token, Guid usageUuid, Guid criticalityUuid)
+        {
+            using var response = await ItSystemUsageV2Helper.SendPatchGeneral(token, usageUuid,
+                new { SystemUsageCriticalityLevelUuid = criticalityUuid });
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         }
 
         private static int SetCriticalityPriority(Guid criticalityUuid, int priority)

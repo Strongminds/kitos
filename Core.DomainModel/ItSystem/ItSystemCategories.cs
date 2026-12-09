@@ -10,8 +10,8 @@ namespace Core.DomainModel.ItSystem
 {
     using Core.DomainModel.ItSystemUsage;
 
-    public class ItSystemCategories : OptionEntity<ItSystemUsage>, IOptionReference<ItSystemUsage>
+    public class ItSystemCategories : OptionEntity<ItSystemUsage>
     {
-        public virtual ICollection<ItSystemUsage> References { get; set; } = new HashSet<ItSystemUsage>();
+        public virtual ICollection<ItSystemUsageDataClassification> UsageAssignments { get; set; } = new HashSet<ItSystemUsageDataClassification>();
     }
 }

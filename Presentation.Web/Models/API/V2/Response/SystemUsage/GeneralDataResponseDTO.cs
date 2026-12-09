@@ -20,9 +20,9 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         /// </summary>
         public string? LocalCallName { get; set; }
         /// <summary>
-        /// Optional classification of the registered data
+        /// All classifications of the registered data.
         /// </summary>
-        public IdentityNamePairResponseDTO? DataClassification { get; set; }
+        public required IEnumerable<IdentityNamePairResponseDTO> DataClassifications { get; set; }
         /// <summary>
         /// Notes relevant to the system usage within the organization
         /// </summary>
@@ -80,6 +80,10 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         /// </summary>
         public SimpleLinkDTO? CriticalityLevelDocumentation { get; set; }
         /// <summary>
+        /// Note about the criticality of this system usage.
+        /// </summary>
+        public string? CriticalityNote { get; set; }
+        /// <summary>
         /// Gets or sets the purpose associated with the system usage.
         /// </summary>
         public string? Purpose { get; set; }
@@ -87,7 +91,7 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         /// The technical system types of this system usage.
         /// </summary>
         public required IEnumerable<IdentityNamePairResponseDTO> TechnicalSystemTypes { get; set; }
-        
+
         /// <summary>
         /// Which kind of hosting is used for this system usage.
         /// </summary>

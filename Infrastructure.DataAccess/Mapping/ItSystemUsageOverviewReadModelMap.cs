@@ -53,12 +53,6 @@ namespace Infrastructure.DataAccess.Mapping
             builder.Property(x => x.ItSystemRightsHolderName).HasMaxLength(Organization.MaxNameLength);
             builder.HasIndex(x => x.ItSystemRightsHolderName).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemBelongsToName");
 
-            builder.HasIndex(x => x.ItSystemCategoriesUuid).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesUuid");
-            builder.HasIndex(x => x.ItSystemCategoriesId).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesId");
-
-            builder.Property(x => x.ItSystemCategoriesName).HasMaxLength(Organization.MaxNameLength);
-            builder.HasIndex(x => x.ItSystemCategoriesName).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_ItSystemCategoriesName");
-
             builder.Property(x => x.LocalReferenceTitle).HasMaxLength(ItSystemUsageOverviewReadModel.MaxReferenceTitleLength);
             builder.HasIndex(x => x.LocalReferenceTitle).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_LocalReferenceTitle");
 
@@ -104,6 +98,7 @@ namespace Infrastructure.DataAccess.Mapping
             builder.HasIndex(x => x.Concluded).HasDatabaseName("IX_Concluded");
             builder.HasIndex(x => x.ExpirationDate).HasDatabaseName("IX_ExpirationDate");
             builder.HasIndex(x => x.SystemUsageCriticalityLevelUuid).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_SystemUsageCriticalityLevelUuid");
+            builder.Property(x => x.CriticalityNote).HasMaxLength(ItSystemUsage.CriticalityNoteMaxLength);
             builder.HasIndex(x => x.SystemActive).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_SystemActive");
             builder.HasIndex(x => x.RiskAssessmentDate).HasDatabaseName("IX_RiskAssessmentDate");
             builder.HasIndex(x => x.PlannedRiskAssessmentDate).HasDatabaseName("IX_PlannedRiskAssessmentDate");

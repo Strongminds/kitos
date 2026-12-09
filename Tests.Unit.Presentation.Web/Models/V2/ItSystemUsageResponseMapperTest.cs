@@ -99,7 +99,25 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(itSystemUsage.IsSociallyCritical?.ToYesNoDontKnowChoice(), dto.General.IsSociallyCritical);
             AssertYesNoDontKnow(dto.General.IsBusinessCritical, itSystemUsage.isBusinessCritical);
             Assert.Equal(itSystemUsage.CriticalityFieldsLastChanged, dto.General.CriticalityFieldsLastChanged);
+            Assert.Equal(itSystemUsage.CriticalityNote, dto.General.CriticalityNote);
             AssertHostedAt(dto.General.HostedAt, itSystemUsage.HostedAt);
+        }
+
+        [Theory]
+        [InlineData(LifeCycleStatusType.Pilot, LifeCycleStatusChoice.Pilot, true)]
+        [InlineData(LifeCycleStatusType.NotInUse, LifeCycleStatusChoice.NotInUse, false)]
+        public void MapSystemUsageDTO_Maps_Validity_For_LifeCycle_Status(
+            LifeCycleStatusType lifeCycleStatus, LifeCycleStatusChoice expectedChoice, bool expectedValidity)
+        {
+            var itSystemUsage = new ItSystemUsage { LifeCycleStatus = lifeCycleStatus };
+            AssignBasicProperties(itSystemUsage);
+
+            var validity = _sut.MapSystemUsageDTO(itSystemUsage).General.Validity;
+
+            Assert.NotNull(validity);
+            Assert.Equal(expectedChoice, validity.LifeCycleStatus);
+            Assert.Equal(expectedValidity, validity.ValidAccordingToLifeCycle);
+            Assert.Equal(expectedValidity, validity.Valid);
         }
 
         [Fact]
@@ -719,7 +737,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             itSystemUsage.Note = A<string>();
             itSystemUsage.UserCount = A<UserCount>();
             itSystemUsage.Version = A<string>();
-            itSystemUsage.ItSystemCategories = new ItSystemCategories { Name = A<string>(), Uuid = A<Guid>() };
+            itSystemUsage.UpdateDataClassifications([new ItSystemCategories { Id = A<int>(), Name = A<string>(), Uuid = A<Guid>() }]);
             itSystemUsage.MainContract = new ItContractItSystemUsage { ItContract = new ItContract() { Name = A<string>(), Uuid = A<Guid>() } };
             itSystemUsage.LifeCycleStatus = A<LifeCycleStatusType>();
             itSystemUsage.Concluded = A<DateTime>();
@@ -728,6 +746,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             itSystemUsage.LastWebAccessibilityCheck = A<DateTime>();
             itSystemUsage.WebAccessibilityNotes = A<string>();
             itSystemUsage.UpdateIsBusinessCritical(A<DataOptions>());
+            itSystemUsage.UpdateCriticalityNote(A<string>());
 
         }
 
