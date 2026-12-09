@@ -18,7 +18,9 @@ using Infrastructure.DataAccess;
 using Infrastructure.DataAccess.Services;
 using Infrastructure.Services.DataAccess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
+using Npgsql;
 using Tests.Integration.Presentation.Web.Tools;
 using Tests.Integration.Presentation.Web.Tools.XUnit;
 using Xunit;
@@ -69,10 +71,98 @@ namespace Tests.Integration.Presentation.Web.Notifications
             Assert.True(activeById[immediate.Id]);
         }
 
-        private static IAdviceService CreateAdviceService(KitosContext db, DateTime today, IHangfireApi hangfireApi)
+        [Fact]
+        public void DeactivateExpired_WhenStopDateChangesAfterRead_FailsWithSerializationErrorAndRetriesWithNewDates()
+        {
+            using var db = TestEnvironment.GetDatabase();
+            var today = new DateTime(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc);
+            var (extended, stillExpired) = InsertExpiredAdvices(db, today);
+            var adviceIds = new[] { extended.Id, stillExpired.Id };
+
+            try
+            {
+                var hangfireApi = CreateHangfireApi(extended, stillExpired);
+                var newStopDate = today.AddDays(1);
+                var failure = Record.Exception(() =>
+                    DeactivateTestAdvices(today, adviceIds, hangfireApi.Object,
+                        () => ExtendStopDate(extended.Id, newStopDate)));
+
+                var postgresError = Assert.IsType<PostgresException>(failure?.GetBaseException());
+                Assert.Equal(PostgresErrorCodes.SerializationFailure, postgresError.SqlState);
+                AssertPersistedAdvice(db, extended.Id, newStopDate, isActive: true);
+                AssertPersistedAdvice(db, stillExpired.Id, stillExpired.StopDate, isActive: true);
+                hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(It.IsAny<string>()), Times.Never);
+
+                Assert.Equal(1, DeactivateTestAdvices(today, adviceIds, hangfireApi.Object));
+
+                AssertPersistedAdvice(db, extended.Id, newStopDate, isActive: true);
+                AssertPersistedAdvice(db, stillExpired.Id, stillExpired.StopDate, isActive: false);
+                hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(Advice.CreateJobId(extended.Id)), Times.Never);
+                hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(Advice.CreateJobId(stillExpired.Id)), Times.Once);
+            }
+            finally
+            {
+                db.Advices.Where(advice => adviceIds.Contains(advice.Id)).ExecuteDelete();
+            }
+        }
+
+        private static (Advice Extended, Advice StillExpired) InsertExpiredAdvices(KitosContext db, DateTime today)
+        {
+            var ownerId = db.Users.Select(user => user.Id).First();
+            var expiredStopDate = today.AddDays(-1);
+            var extended = CreateAdvice(ownerId, expiredStopDate);
+            var stillExpired = CreateAdvice(ownerId, expiredStopDate);
+            db.Advices.AddRange(extended, stillExpired);
+            db.SaveChanges();
+            return (extended, stillExpired);
+        }
+
+        private static void ExtendStopDate(int adviceId, DateTime newStopDate)
+        {
+            using var db = TestEnvironment.GetDatabase();
+            var advice = db.Advices.Single(advice => advice.Id == adviceId);
+            advice.StopDate = newStopDate;
+            db.SaveChanges();
+        }
+
+        private static int DeactivateTestAdvices(DateTime today, int[] adviceIds, IHangfireApi hangfireApi,
+            Action? beforeSave = null)
+        {
+            using var db = TestEnvironment.GetDatabase();
+            var repository = CreateScopedAdviceRepository(db, adviceIds, beforeSave);
+            return CreateAdviceService(db, today, hangfireApi, repository).DeactivateExpired();
+        }
+
+        private static IGenericRepository<Advice> CreateScopedAdviceRepository(KitosContext db, int[] adviceIds,
+            Action? beforeSave)
+        {
+            var repository = new GenericRepository<Advice>(db);
+            var scopedRepository = new Mock<IGenericRepository<Advice>>(MockBehavior.Strict);
+            scopedRepository.Setup(x => x.AsQueryable())
+                .Returns(() => repository.AsQueryable().Where(advice => adviceIds.Contains(advice.Id)));
+            scopedRepository.Setup(x => x.Save()).Callback(() =>
+            {
+                Assert.Equal(IsolationLevel.RepeatableRead,
+                    db.Database.CurrentTransaction?.GetDbTransaction().IsolationLevel);
+                // Commit the concurrent change after the service's read and before its write.
+                beforeSave?.Invoke();
+                repository.Save();
+            });
+            return scopedRepository.Object;
+        }
+
+        private static void AssertPersistedAdvice(KitosContext db, int adviceId, DateTime? stopDate, bool isActive)
+        {
+            var advice = db.Advices.AsNoTracking().Single(advice => advice.Id == adviceId);
+            Assert.Equal(stopDate, advice.StopDate);
+            Assert.Equal(isActive, advice.IsActive);
+        }
+
+        private static IAdviceService CreateAdviceService(KitosContext db, DateTime today, IHangfireApi hangfireApi,
+            IGenericRepository<Advice>? repository = null)
         {
             var fixture = new Fixture().Customize(new AutoMoqCustomization());
-            fixture.Inject<IGenericRepository<Advice>>(new GenericRepository<Advice>(db));
+            fixture.Inject(repository ?? new GenericRepository<Advice>(db));
             fixture.Inject<IOperationClock>(new FixedOperationClock(today));
             fixture.Inject<ITransactionManager>(new TransactionManager(db));
             fixture.Inject(hangfireApi);
