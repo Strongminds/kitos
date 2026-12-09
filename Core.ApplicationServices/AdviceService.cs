@@ -371,11 +371,24 @@ namespace Core.ApplicationServices
 
         public int DeactivateExpired()
         {
+            var today = _operationClock.Now.Date;
+            var deactivatedCount = DeactivateExpiredAdvices(today);
+            DeleteJobsForInactiveExpiredAdvices(today);
+            return deactivatedCount;
+        }
+
+        private IQueryable<Advice> GetExpiredRepeatingAdvices(DateTime today)
+        {
+            return _adviceRepository.AsQueryable()
+                .Where(advice => advice.AdviceType == AdviceType.Repeat && advice.StopDate < today);
+        }
+
+        private int DeactivateExpiredAdvices(DateTime today)
+        {
             // PostgreSQL rejects writes to rows changed after the read, so Hangfire can retry with the new dates.
             using var transaction = _transactionManager.Begin(IsolationLevel.RepeatableRead);
-            var today = _operationClock.Now.Date;
-            var expiredAdvices = _adviceRepository.AsQueryable()
-                .Where(advice => advice.IsActive && advice.AdviceType == AdviceType.Repeat && advice.StopDate < today)
+            var expiredAdvices = GetExpiredRepeatingAdvices(today)
+                .Where(advice => advice.IsActive)
                 .ToList();
 
             foreach (var advice in expiredAdvices)
@@ -390,6 +403,31 @@ namespace Core.ApplicationServices
 
             transaction.Commit();
             return expiredAdvices.Count;
+        }
+
+        private void DeleteJobsForInactiveExpiredAdvices(DateTime today)
+        {
+            var scheduledJobs = _hangfireApi.GetScheduledJobsIdInfo().ToLookup(job => job.adviceId);
+            var recurringJobs = _hangfireApi.GetRecurringJobsIdInfo().ToLookup(job => job.adviceId);
+            var adviceIdsWithJobs = scheduledJobs.Select(group => group.Key)
+                .Union(recurringJobs.Select(group => group.Key))
+                .ToArray();
+
+            if (adviceIdsWithJobs.Length == 0)
+            {
+                return;
+            }
+
+            // Include earlier deactivations so a retry can finish an interrupted Hangfire cleanup.
+            var inactiveExpiredAdviceIds = GetExpiredRepeatingAdvices(today)
+                .Where(advice => !advice.IsActive && adviceIdsWithJobs.Contains(advice.Id))
+                .Select(advice => advice.Id)
+                .ToList();
+
+            foreach (var adviceId in inactiveExpiredAdviceIds)
+            {
+                _hangfireApi.DeleteAdviceFromHangfire(adviceId, scheduledJobs[adviceId], recurringJobs[adviceId]);
+            }
         }
 
         /// <summary>
