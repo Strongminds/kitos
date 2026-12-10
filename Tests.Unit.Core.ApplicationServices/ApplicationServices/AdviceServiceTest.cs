@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Data;
 using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
@@ -457,7 +456,7 @@ namespace Tests.Unit.Core.ApplicationServices
             SetupAdviceRepository(advice);
             var transaction = new Mock<IDatabaseTransaction>();
             transaction.Setup(x => x.Commit()).Throws<InvalidOperationException>();
-            _transactionManager.Setup(x => x.Begin(IsolationLevel.RepeatableRead)).Returns(transaction.Object);
+            _transactionManager.Setup(x => x.Begin()).Returns(transaction.Object);
 
             Assert.Throws<InvalidOperationException>(() => _sut.DeactivateExpired());
 
@@ -474,7 +473,7 @@ namespace Tests.Unit.Core.ApplicationServices
             var endingTodayJobId = Advice.CreateJobId(endingToday.Id);
             _adviceRepositoryMock.Setup(x => x.AsQueryable()).Returns(new[] { advice, endingToday }.AsQueryable());
             var transaction = new Mock<IDatabaseTransaction>();
-            _transactionManager.Setup(x => x.Begin(IsolationLevel.RepeatableRead)).Returns(transaction.Object);
+            _transactionManager.Setup(x => x.Begin()).Returns(transaction.Object);
             var scheduledJobId = A<string>();
             var partitionJobId = Advice.CreatePartitionJobId(advice.Id, 1);
             var scheduledJobs = new JobList<ScheduledJobDto>(new[]

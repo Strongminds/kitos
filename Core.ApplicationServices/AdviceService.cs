@@ -4,7 +4,6 @@ using Core.DomainModel.ItSystem;
 using Core.DomainServices;
 using System;
 using System.Collections.Generic;
-using System.Data;
 using System.Linq;
 using System.Net.Mail;
 using System.Text;
@@ -377,16 +376,16 @@ namespace Core.ApplicationServices
             return deactivatedCount;
         }
 
-        private IQueryable<Advice> GetExpiredRepeatingAdvices(DateTime today)
-        {
-            return _adviceRepository.AsQueryable()
-                .Where(advice => advice.AdviceType == AdviceType.Repeat && advice.StopDate < today);
-        }
-
         private int DeactivateExpiredAdvices(DateTime today)
         {
-            // PostgreSQL rejects writes to rows changed after the read, so Hangfire can retry with the new dates.
-            using var transaction = _transactionManager.Begin(IsolationLevel.RepeatableRead);
+            using var transaction = _transactionManager.Begin();
+            var deactivatedCount = DeactivateActiveExpiredAdvices(today);
+            transaction.Commit();
+            return deactivatedCount;
+        }
+
+        private int DeactivateActiveExpiredAdvices(DateTime today)
+        {
             var expiredAdvices = GetExpiredRepeatingAdvices(today)
                 .Where(advice => advice.IsActive)
                 .ToList();
@@ -401,8 +400,13 @@ namespace Core.ApplicationServices
                 _adviceRepository.Save();
             }
 
-            transaction.Commit();
             return expiredAdvices.Count;
+        }
+
+        private IQueryable<Advice> GetExpiredRepeatingAdvices(DateTime today)
+        {
+            return _adviceRepository.AsQueryable()
+                .Where(advice => advice.AdviceType == AdviceType.Repeat && advice.StopDate < today);
         }
 
         private void DeleteJobsForInactiveExpiredAdvices(DateTime today)
