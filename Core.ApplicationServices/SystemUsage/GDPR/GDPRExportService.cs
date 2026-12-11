@@ -88,6 +88,7 @@ namespace Core.ApplicationServices.SystemUsage.GDPR
                 TechnicalSupervisionDocumentationUrl = input.TechnicalSupervisionDocumentationUrl,
                 TechnicalSupervisionDocumentationUrlName = input.TechnicalSupervisionDocumentationUrlName,
                 UserSupervision = input.UserSupervision,
+                UserSupervisionDate = input.UserSupervisionDate,
                 UserSupervisionDocumentationUrl = input.UserSupervisionDocumentationUrl,
                 UserSupervisionDocumentationUrlName = input.UserSupervisionDocumentationUrlName,
                 NextDataRetentionEvaluationDate = input.DPIAdeleteDate,

@@ -29,6 +29,7 @@ namespace Presentation.Web.Models.API.V2.Internal.Response
         public required string TechnicalSupervisionDocumentationUrlName { get; set; }
         public string? TechnicalSupervisionDocumentationUrl { get; set; }
         public YesNoDontKnowChoice? UserSupervision { get; set; }
+        public DateTime? UserSupervisionDate { get; set; }
         public string? UserSupervisionDocumentationUrl { get; set; }
         public string? UserSupervisionDocumentationUrlName { get; set; }
         public DateTime? NextDataRetentionEvaluationDate { get; set; }
