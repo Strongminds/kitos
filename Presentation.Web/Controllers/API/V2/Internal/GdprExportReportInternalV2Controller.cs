@@ -67,6 +67,7 @@ namespace Presentation.Web.Controllers.API.V2.Internal
                 TechnicalSupervisionDocumentationUrl = gdprReport.TechnicalSupervisionDocumentationUrl,
                 TechnicalSupervisionDocumentationUrlName = gdprReport.TechnicalSupervisionDocumentationUrlName,
                 UserSupervision = gdprReport.UserSupervision?.ToYesNoDontKnowChoice(),
+                UserSupervisionDate = gdprReport.UserSupervisionDate,
                 UserSupervisionDocumentationUrl = gdprReport.UserSupervisionDocumentationUrl,
                 UserSupervisionDocumentationUrlName = gdprReport.UserSupervisionDocumentationUrlName,
                 NextDataRetentionEvaluationDate = gdprReport.NextDataRetentionEvaluationDate,
