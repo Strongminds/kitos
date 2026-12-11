@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Net.Mail;
@@ -19,6 +20,7 @@ using Core.DomainServices;
 using Core.DomainServices.Advice;
 using Core.DomainServices.Notifications;
 using Core.DomainServices.Time;
+using Hangfire.Common;
 using Hangfire.Storage;
 using Hangfire.Storage.Monitoring;
 using Infrastructure.DataAccess;
@@ -445,6 +447,74 @@ namespace Tests.Unit.Core.ApplicationServices
                 sent.AdviceId == immediateAdvice.Id &&
                 sent.ObjectOwnerId == ownerId &&
                 sent.LastChangedByUserId == ownerId)), Times.Once);
+        }
+
+        [Fact]
+        public void DeactivateExpired_WhenCommitFails_LeavesHangfireJobsUntouched()
+        {
+            var advice = CreateExpiredRepeatingAdvice();
+            SetupAdviceRepository(advice);
+            var transaction = new Mock<IDatabaseTransaction>();
+            transaction.Setup(x => x.Commit()).Throws<InvalidOperationException>();
+            _transactionManager.Setup(x => x.Begin()).Returns(transaction.Object);
+
+            Assert.Throws<InvalidOperationException>(() => _sut.DeactivateExpired());
+
+            _adviceRepositoryMock.Verify(x => x.Save(), Times.Once);
+            _hangfireApiMock.VerifyNoOtherCalls();
+        }
+
+        [Fact]
+        public void DeactivateExpired_WhenHangfireCleanupFails_RetryRemovesRemainingJobs()
+        {
+            var advice = CreateExpiredRepeatingAdvice();
+            var endingToday = CreateExpiredRepeatingAdvice();
+            endingToday.StopDate = _operationClockMock.Object.Now.Date;
+            var endingTodayJobId = Advice.CreateJobId(endingToday.Id);
+            _adviceRepositoryMock.Setup(x => x.AsQueryable()).Returns(new[] { advice, endingToday }.AsQueryable());
+            var transaction = new Mock<IDatabaseTransaction>();
+            _transactionManager.Setup(x => x.Begin()).Returns(transaction.Object);
+            var scheduledJobId = A<string>();
+            var partitionJobId = Advice.CreatePartitionJobId(advice.Id, 1);
+            var scheduledJobs = new JobList<ScheduledJobDto>(new[]
+            {
+                KeyValuePair.Create(scheduledJobId, new ScheduledJobDto
+                {
+                    Job = Job.FromExpression(() => _sut.DeactivateById(advice.Id))
+                })
+            });
+            _hangfireApiMock.SetupSequence(x => x.GetScheduledJobs(0, int.MaxValue))
+                .Returns(scheduledJobs)
+                .Returns(new JobList<ScheduledJobDto>(Array.Empty<KeyValuePair<string, ScheduledJobDto>>()));
+            _hangfireApiMock.Setup(x => x.GetRecurringJobs()).Returns(new List<RecurringJobDto>
+            {
+                new() { Id = partitionJobId, Job = Job.FromExpression(() => _sut.SendAdvice(advice.Id)) },
+                new() { Id = endingTodayJobId, Job = Job.FromExpression(() => _sut.SendAdvice(endingToday.Id)) }
+            });
+            _hangfireApiMock.Setup(x => x.DeleteScheduledJob(scheduledJobId))
+                .Callback(() => transaction.Verify(x => x.Commit(), Times.Once));
+            _hangfireApiMock.SetupSequence(x => x.RemoveRecurringJobIfExists(partitionJobId)).Throws<IOException>().Pass();
+
+            Assert.Throws<IOException>(() => _sut.DeactivateExpired());
+            Assert.False(advice.IsActive);
+            Assert.Equal(0, _sut.DeactivateExpired());
+
+            Assert.True(endingToday.IsActive);
+            _adviceRepositoryMock.Verify(x => x.Save(), Times.Once);
+            _hangfireApiMock.Verify(x => x.DeleteScheduledJob(scheduledJobId), Times.Once);
+            _hangfireApiMock.Verify(x => x.RemoveRecurringJobIfExists(partitionJobId), Times.Exactly(2));
+            _hangfireApiMock.Verify(x => x.RemoveRecurringJobIfExists(endingTodayJobId), Times.Never);
+        }
+
+        private Advice CreateExpiredRepeatingAdvice()
+        {
+            return new Advice
+            {
+                Id = A<int>(),
+                AdviceType = AdviceType.Repeat,
+                IsActive = true,
+                StopDate = _operationClockMock.Object.Now.Date.AddDays(-1)
+            };
         }
 
         private void SetupAdviceRepository(Advice advice)

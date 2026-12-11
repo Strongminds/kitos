@@ -740,6 +740,7 @@ namespace Presentation.Web.Infrastructure.DI
             services.AddScoped<RebuildItContractSupplierOverviewReadModelsBatchJob>();
             services.AddScoped<PurgeDuplicatePendingReadModelUpdates>();
             services.AddScoped<PurgeOrphanedHangfireJobs>();
+            services.AddScoped<DeactivateExpiredAdvices>();
             services.AddScoped<ScheduleFkOrgUpdatesBackgroundJob>();
             services.AddScoped<CreateInitialPublicMessages>();
             services.AddScoped<CreateMainPublicMessage>();
