@@ -51,13 +51,14 @@ namespace Tests.Integration.Presentation.Web.Notifications
             db.Advices.AddRange(advices);
             await db.SaveChangesAsync();
 
+            var ids = advices.Select(advice => advice.Id).ToArray();
             var hangfireApi = CreateHangfireApi(expired, endingToday);
-            var job = new DeactivateExpiredAdvices(CreateAdviceService(db, today, hangfireApi.Object));
+            var repository = CreateScopedAdviceRepository(db, ids);
+            var job = new DeactivateExpiredAdvices(CreateAdviceService(db, today, hangfireApi.Object, repository));
             Assert.True(job.Execute().Ok);
             hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(Advice.CreateJobId(expired.Id)), Times.Once);
             hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(Advice.CreateJobId(endingToday.Id)), Times.Never);
 
-            var ids = advices.Select(advice => advice.Id).ToArray();
             var activeById = await db.Advices
                 .Where(advice => ids.Contains(advice.Id))
                 .Select(advice => new { advice.Id, advice.IsActive })
@@ -134,7 +135,7 @@ namespace Tests.Integration.Presentation.Web.Notifications
         }
 
         private static IGenericRepository<Advice> CreateScopedAdviceRepository(KitosContext db, int[] adviceIds,
-            Action? beforeSave)
+            Action? beforeSave = null)
         {
             var repository = new GenericRepository<Advice>(db);
             var scopedRepository = new Mock<IGenericRepository<Advice>>(MockBehavior.Strict);
@@ -159,10 +160,10 @@ namespace Tests.Integration.Presentation.Web.Notifications
         }
 
         private static IAdviceService CreateAdviceService(KitosContext db, DateTime today, IHangfireApi hangfireApi,
-            IGenericRepository<Advice>? repository = null)
+            IGenericRepository<Advice> repository)
         {
             var fixture = new Fixture().Customize(new AutoMoqCustomization());
-            fixture.Inject(repository ?? new GenericRepository<Advice>(db));
+            fixture.Inject(repository);
             fixture.Inject<IOperationClock>(new FixedOperationClock(today));
             fixture.Inject<ITransactionManager>(new TransactionManager(db));
             fixture.Inject(hangfireApi);
