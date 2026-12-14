@@ -482,11 +482,13 @@ namespace Core.ApplicationServices.GDPR
         {
             using var transaction = _transactionManager.Begin();
 
-            var result = GetForModification(id);
-            if (result.Failed)
-                return result.Error;
+            var result = _repository.GetById(id);
+            if (result.IsNone)
+                return new OperationError(OperationFailure.NotFound);
 
             var registration = result.Value;
+            if (!_authorizationContext.AllowModify(registration))
+                return new OperationError(OperationFailure.Forbidden);
 
             var mutationResult = mutation(registration);
 
@@ -512,23 +514,6 @@ namespace Core.ApplicationServices.GDPR
                 return new OperationError(OperationFailure.Forbidden);
 
             return authorizedAction(registration);
-        }
-
-        // The legacy endpoint accepts the status and returns the registration with its computed value.
-        public Result<DataProcessingRegistration, OperationError> UpdateIsOversightCompleted(int id, YesNoUndecidedOption isOversightCompleted) =>
-            GetForModification(id);
-
-        private Result<DataProcessingRegistration, OperationError> GetForModification(int id)
-        {
-            var result = _repository.GetById(id);
-            if (result.IsNone)
-                return new OperationError(OperationFailure.NotFound);
-
-            var registration = result.Value;
-            if (!_authorizationContext.AllowModify(registration))
-                return new OperationError(OperationFailure.Forbidden);
-
-            return registration;
         }
 
         public Result<DataProcessingRegistration, OperationError> UpdateOversightScheduledInspectionDate(int id, DateTime? oversightScheduledInspectionDate)

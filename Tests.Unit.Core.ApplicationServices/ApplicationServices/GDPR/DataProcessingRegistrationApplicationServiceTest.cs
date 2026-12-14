@@ -1597,35 +1597,6 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
         }
 
         [Fact]
-        public void Update_IsOversightCompleted_Returns_Computed_Status_And_Preserves_Dates()
-        {
-            var id = A<int>();
-            var registration = new DataProcessingRegistration();
-            registration.AssignOversightDate(DateTime.Today.AddDays(-1), A<string>(), null, null, null);
-            ExpectRepositoryGetToReturn(id, registration);
-            ExpectAllowModifyReturns(registration, true);
-
-            var result = _sut.UpdateIsOversightCompleted(id, YesNoUndecidedOption.No);
-
-            Assert.True(result.Ok);
-            Assert.Equal(YesNoUndecidedOption.Yes, result.Value.IsOversightCompleted);
-            Assert.Single(registration.OversightDates);
-            _repositoryMock.Verify(x => x.Update(registration), Times.Never);
-        }
-
-        [Fact]
-        public void Update_IsOversightCompleted_Returns_Forbidden()
-        {
-            Test_Command_Which_Fails_With_Dpr_Insufficient_WriteAccess(id => _sut.UpdateIsOversightCompleted(id, A<YesNoUndecidedOption>()));
-        }
-
-        [Fact]
-        public void Update_IsOversightCompleted_Returns_Not_Found()
-        {
-            Test_Command_Which_Fails_With_Dpr_NotFound(id => _sut.UpdateIsOversightCompleted(id, A<YesNoUndecidedOption>()));
-        }
-
-        [Fact]
         public void Can_AssignOversightDate()
         {
             //Arrange

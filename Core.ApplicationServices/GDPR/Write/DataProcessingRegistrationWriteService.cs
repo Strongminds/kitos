@@ -452,7 +452,7 @@ namespace Core.ApplicationServices.GDPR.Write
 
         private Maybe<OperationError> UpdateOversightDates(DataProcessingRegistration dpr, Maybe<IEnumerable<UpdatedDataProcessingRegistrationOversightDate>> oversightDates)
         {
-            var newDates = oversightDates.GetValueOrFallback(Enumerable.Empty<UpdatedDataProcessingRegistrationOversightDate>()).ToList();
+            var newDates = oversightDates.GetValueOrFallback([]).ToList();
             var authorizationError = AuthorizeOversightDateReplacements(dpr, newDates);
             if (authorizationError.HasValue)
                 return authorizationError;
