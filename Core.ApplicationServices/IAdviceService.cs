@@ -16,6 +16,7 @@ namespace Core.ApplicationServices
         void Delete(Advice key);
         void BulkDeleteAdvice(IEnumerable<Advice> toBeDeleted);
         void Deactivate(Advice advice);
+        int DeactivateExpired();
         Maybe<Advice> GetAdviceById(int id);
     }
 }

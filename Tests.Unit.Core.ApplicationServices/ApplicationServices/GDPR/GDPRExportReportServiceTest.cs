@@ -70,6 +70,8 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             var system = CreateItSystem(orgId);
             var contract = CreateItContract(datahandlerContractTypeId, datahandlerContractTypeName);
             var usage = CreateSystemUsage(system, contract, orgId);
+            usage.UpdateUserSupervision(DataOptions.YES);
+            Assert.False(usage.UpdateUserSupervisionDate(A<DateTime>()).HasValue);
             usage.AssociatedDataProcessingRegistrations = new List<DataProcessingRegistration>
             {
                 new DataProcessingRegistration {IsAgreementConcluded = YesNoIrrelevantOption.YES, Name = A<string>(), InsecureCountriesSubjectToDataTransfer = {CreateCountryOption(), CreateCountryOption(), CreateCountryOption()}},
@@ -197,6 +199,7 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
 
         private void AssertGdprExportReportExtracted(ItSystemUsage usage, GDPRExportReport gdprExportReport)
         {
+            Assert.Equal(usage.UserSupervisionDate, gdprExportReport.UserSupervisionDate);
             Assert.Equal(usage.ItSystem.Uuid.ToString("D"), gdprExportReport.SystemUuid);
             Assert.Equal(usage.ItSystem.Name, gdprExportReport.SystemName);
             Assert.Equal(usage.DPIA, gdprExportReport.DPIA);

@@ -94,6 +94,10 @@ There are **Global** option types (system-wide, managed by global admins) and **
 
 ## Key Conventions
 
+### Synchronous by default
+
+Use synchronous methods for KITOS work that runs synchronously, including services, repositories, and Hangfire jobs. Choose a synchronous entry point when the framework supports one. Use async when a dependency genuinely requires asynchronous I/O or when an existing contract requires an awaitable return type. Keep any completed-task adapter at that contract boundary.
+
 ### Error handling: `Result` and `Maybe` monads
 
 Never throw exceptions for business logic failures. Application services return `Result<TSuccess, OperationError>`:

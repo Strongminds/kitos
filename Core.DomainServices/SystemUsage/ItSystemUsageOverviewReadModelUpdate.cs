@@ -253,7 +253,7 @@ namespace Core.DomainServices.SystemUsage
                 .Select(x => x.RelationInterface)
                 .ToList();
 
-            destination.DependsOnInterfacesNamesAsCsv = string.Join(", ", dependsOnInterfaces.Select(x => x.Name));
+            PatchDependsOnInterfaceCsvFields(destination, dependsOnInterfaces);
 
             static string CreateDependsOnInterfaceKey(int id) => $"I:{id}";
 
@@ -288,6 +288,13 @@ namespace Core.DomainServices.SystemUsage
                 dependsOnInterface.InterfaceUuid = incomingDependsOnInterface.Uuid;
                 dependsOnInterface.InterfaceName = incomingDependsOnInterface.Name;
             }
+        }
+
+        private static void PatchDependsOnInterfaceCsvFields(ItSystemUsageOverviewReadModel destination, IReadOnlyCollection<ItInterface> interfaces)
+        {
+            destination.DependsOnInterfacesNamesAsCsv = interfaces.Select(x => x.Name).ToStringWithDelimiter();
+            destination.DependsOnInterfacesIdsAsCsv = interfaces.Select(x => x.ItInterfaceId).ToStringWithDelimiter();
+            destination.DependsOnInterfacesVersionsAsCsv = interfaces.Select(x => x.Version).Where(x => !x.IsWhiteSpace()).ToStringWithDelimiter();
         }
 
         private static void PatchGeneralPurposeRegistrations(ItSystemUsage source, ItSystemUsageOverviewReadModel destination)

@@ -119,6 +119,8 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public string TechnicalSystemTypeNamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewTechnicalSystemTypeReadModel> TechnicalSystemTypes { get; set; } = [];
         public string DependsOnInterfacesNamesAsCsv { get; set; }
+        public string DependsOnInterfacesIdsAsCsv { get; set; }
+        public string DependsOnInterfacesVersionsAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewInterfaceReadModel> DependsOnInterfaces { get; set; } = [];
         public string IncomingRelatedItSystemUsagesNamesAsCsv { get; set; }
         public virtual ICollection<ItSystemUsageOverviewUsedBySystemUsageReadModel> IncomingRelatedItSystemUsages { get; set; } = [];

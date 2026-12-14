@@ -20,6 +20,8 @@ namespace Presentation.Web.Infrastructure.Configuration
 {
     public static class ApplicationPipelineExtensions
     {
+        private const int DailyMaintenanceHour = 2;
+
         public static WebApplication UseKitosPipeline(this WebApplication app)
         {
             if (app.Environment.IsDevelopment())
@@ -130,19 +132,19 @@ namespace Presentation.Web.Infrastructure.Configuration
             recurringJobManager.AddOrUpdate(
                 recurringJobId: StandardJobIds.ScheduleUpdatesForItSystemUsageReadModelsWhichChangesActiveState,
                 job: Job.FromExpression((IBackgroundJobLauncher launcher) => launcher.LaunchUpdateStaleSystemUsageRmAsync(CancellationToken.None)),
-                cronExpression: Cron.Daily(2),
+                cronExpression: Cron.Daily(DailyMaintenanceHour),
                 options: new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
             recurringJobManager.AddOrUpdate(
                 recurringJobId: StandardJobIds.ScheduleUpdatesForItContractOverviewReadModelsWhichChangesActiveState,
                 job: Job.FromExpression((IBackgroundJobLauncher launcher) => launcher.LaunchUpdateStaleContractRmAsync(CancellationToken.None)),
-                cronExpression: Cron.Daily(2),
+                cronExpression: Cron.Daily(DailyMaintenanceHour),
                 options: new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
             recurringJobManager.AddOrUpdate(
                 recurringJobId: StandardJobIds.ScheduleUpdatesForDataProcessingReadModelsWhichChangesActiveState,
                 job: Job.FromExpression((IBackgroundJobLauncher launcher) => launcher.LaunchUpdateStaleDataProcessingRegistrationReadModels(CancellationToken.None)),
-                cronExpression: Cron.Daily(2),
+                cronExpression: Cron.Daily(DailyMaintenanceHour),
                 options: new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
             recurringJobManager.AddOrUpdate(
@@ -179,6 +181,12 @@ namespace Presentation.Web.Infrastructure.Configuration
                 recurringJobId: StandardJobIds.PurgeOrphanedHangfireJobs,
                 job: Job.FromExpression((IBackgroundJobLauncher launcher) => launcher.LaunchPurgeOrphanedHangfireJobs(CancellationToken.None)),
                 cronExpression: Cron.Never(),
+                options: new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
+
+            recurringJobManager.AddOrUpdate(
+                recurringJobId: StandardJobIds.DeactivateExpiredAdvices,
+                job: Job.FromExpression((IBackgroundJobLauncher launcher) => launcher.LaunchDeactivateExpiredAdvices(CancellationToken.None)),
+                cronExpression: Cron.Daily(DailyMaintenanceHour),
                 options: new RecurringJobOptions { TimeZone = TimeZoneInfo.Local });
 
             recurringJobManager.AddOrUpdate(

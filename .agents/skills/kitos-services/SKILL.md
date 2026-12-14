@@ -17,7 +17,7 @@ description: Create or refactor services in KITOS (application, domain, and infr
 - Comments only for non-obvious rationale (security, protocol quirks).
 
 ## Conventions
-- **Sync by default.** KITOS does not use async. Use `async` only when the platform forces it (e.g. ASP.NET Core request body streams reject synchronous reads);
+- **Sync by default.** Return the result directly when the service and its dependencies are synchronous. For synchronous Hangfire work, use a synchronous job method and launcher. Reserve `Task.FromResult` or `Task.CompletedTask` for existing contracts that require a task, and keep the adapter at that boundary. Use `async` and `await` when the platform or dependency requires asynchronous I/O, such as reading an ASP.NET Core request body.
 - Return `Result<T, OperationError>` for failures and `Maybe<T>` for optionals; never throw for business failures. Protocol services may return a status enum when the wire contract requires it.
 - Check permissions via `IAuthorizationContext` before mutating.
 - Use `ITransactionManager` for write boundaries; publish `IDomainEvents` from services, not entities.
