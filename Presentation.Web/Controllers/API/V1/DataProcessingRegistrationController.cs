@@ -519,19 +519,6 @@ namespace Presentation.Web.Controllers.API.V1
         }
 
         [HttpPatch]
-        [Route("{id}/oversight-completed")]
-        public IActionResult PatchOversightCompleted(int id, [FromBody] SingleValueDTO<YesNoUndecidedOption>? completed)
-        {
-            if (completed == null)
-                return BadRequest(nameof(completed) + " must be provided");
-
-            return dataProcessingRegistrationApplicationService
-                .UpdateIsOversightCompleted(id, completed.Value)
-                .Select(ToDTO)
-                .Match(Ok, FromOperationError);
-        }
-
-        [HttpPatch]
         [Route("{id}/oversight-scheduled-inspection-date")]
         public IActionResult PatchOversightScheduledInspectionDate(int id, [FromBody] SingleValueDTO<DateTime?>? scheduledInspectionDate)
         {

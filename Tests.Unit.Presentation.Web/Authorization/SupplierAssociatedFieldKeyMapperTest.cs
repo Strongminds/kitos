@@ -33,20 +33,6 @@ namespace Tests.Unit.Presentation.Web.Authorization
         }
 
         [Fact]
-        public void MapParameterKeysToDomainKeys_Can_Map_Dpr()
-        {
-            //Arrange
-            var entity = new DataProcessingRegistration();
-            var parameters = A<DataProcessingRegistrationModificationParameters>();
-
-            //Act
-            var result = _sut.MapParameterKeysToDomainKeys(parameters.GetChangedPropertyKeys(entity), entity).ToList();
-
-            //Assert
-            Assert.Contains(ObjectHelper.GetPropertyPath<DataProcessingRegistration>(x => x.IsOversightCompleted), result);
-        }
-
-        [Fact]
         public void MapParameterKeysToDomainKeys_Can_Map_Usage()
         {
             //Arrange

@@ -33,13 +33,13 @@ namespace Core.BackgroundJobs.Model.ReadModels
         {
             using var transaction = _transactionManager.Begin();
 
-            var idsOfSourceEntitiesWhichHaveChangedState = _readModelRepository
-                .GetReadModelsMustUpdateToChangeActiveState()
+            var sourceIdsWithStaleReadModels = _readModelRepository
+                .GetReadModelsWithStaleDateDependentFields()
                 .Select(x => x.SourceEntityId)
                 .Distinct()
                 .ToList();
 
-            var pendingReadModelUpdates = idsOfSourceEntitiesWhichHaveChangedState
+            var pendingReadModelUpdates = sourceIdsWithStaleReadModels
                 .Select(id => PendingReadModelUpdate.Create(id, PendingReadModelUpdateSourceCategory.DataProcessingRegistration))
                 .ToList();
 
@@ -51,7 +51,7 @@ namespace Core.BackgroundJobs.Model.ReadModels
                 transaction.Commit();
             }
 
-            return Task.FromResult(Result<string, OperationError>.Success($"Scheduled {idsOfSourceEntitiesWhichHaveChangedState.Count} updates"));
+            return Task.FromResult(Result<string, OperationError>.Success($"Scheduled {sourceIdsWithStaleReadModels.Count} updates"));
         }
     }
 }

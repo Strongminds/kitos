@@ -100,7 +100,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Null(oversight.OversightOptionsRemark);
             Assert.Null(oversight.OversightInterval);
             Assert.Null(oversight.OversightIntervalRemark);
-            Assert.Null(oversight.IsOversightCompleted);
+            Assert.Equal(YesNoUndecidedChoice.No, oversight.IsOversightCompleted);
             Assert.Null(oversight.OversightCompletedRemark);
             Assert.Null(oversight.OversightScheduledInspectionDate);
             Assert.Empty(oversight.OversightDates);
@@ -334,7 +334,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             dpr.OversightOptionRemark = A<string>();
             dpr.OversightInterval = A<YearMonthIntervalOption>();
             dpr.OversightIntervalRemark = A<string>();
-            dpr.IsOversightCompleted = A<YesNoUndecidedOption>();
             dpr.OversightCompletedRemark = A<string>();
             dpr.OversightScheduledInspectionDate = A<DateTime>();
             dpr.OversightDates = new List<DataProcessingRegistrationOversightDate>()

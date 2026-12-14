@@ -175,12 +175,39 @@ namespace Tests.Unit.Core.Model
         public void AssignOversightDate_Sets_OversightOptionId()
         {
             var oversightOptionId = A<int>();
-            var dpr = new DataProcessingRegistration { IsOversightCompleted = YesNoUndecidedOption.Yes };
+            var dpr = new DataProcessingRegistration();
 
             var result = dpr.AssignOversightDate(A<DateTime>(), A<string>(), A<string>(), A<string>(), oversightOptionId);
 
             Assert.True(result.Ok);
             Assert.Equal(oversightOptionId, result.Value.OversightOptionId);
+        }
+
+        [Theory]
+        [InlineData(2, -1, YesNoUndecidedOption.Yes)]
+        [InlineData(-1, 2, YesNoUndecidedOption.Yes)]
+        [InlineData(2, 0, YesNoUndecidedOption.Yes)]
+        [InlineData(2, 1, YesNoUndecidedOption.No)]
+        public void IsOversightCompleted_Uses_Any_Date_On_Or_Before_Today(
+            int firstDaysFromToday, int secondDaysFromToday, YesNoUndecidedOption expected)
+        {
+            var today = DateTime.Today;
+            var dpr = new DataProcessingRegistration();
+            dpr.AssignOversightDate(today.AddDays(firstDaysFromToday), string.Empty, null, null, null);
+            dpr.AssignOversightDate(today.AddDays(secondDaysFromToday).AddHours(12), string.Empty, null, null, null);
+
+            Assert.Equal(expected, dpr.IsOversightCompleted);
+        }
+
+        [Fact]
+        public void IsOversightCompleted_Is_No_Without_Oversight_Dates()
+        {
+            var dpr = new DataProcessingRegistration
+            {
+                OversightScheduledInspectionDate = DateTime.Today.AddDays(-1)
+            };
+
+            Assert.Equal(YesNoUndecidedOption.No, dpr.IsOversightCompleted);
         }
 
         [Fact]

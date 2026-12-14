@@ -43,7 +43,6 @@ namespace Core.ApplicationServices.GDPR
         private readonly IDataProcessingRegistrationOversightOptionsAssignmentService _oversightOptionAssignmentService;
         private readonly ITransactionManager _transactionManager;
         private readonly IOrganizationalUserContext _userContext;
-        private readonly IGenericRepository<DataProcessingRegistrationOversightDate> _dataProcessingRegistrationOversightDateRepository;
         private readonly IGenericRepository<SubDataProcessor> _sdpRepository;
         private readonly IOrganizationService _organizationService;
         private readonly IGenericRepository<DataProcessingRegistrationOversightDate> _oversightDateRepository;
@@ -64,7 +63,6 @@ namespace Core.ApplicationServices.GDPR
             IDataProcessingRegistrationOversightOptionsAssignmentService oversightOptionAssignmentService,
             ITransactionManager transactionManager,
             IOrganizationalUserContext userContext,
-            IGenericRepository<DataProcessingRegistrationOversightDate> dataProcessingRegistrationOversightDateRepository,
             IGenericRepository<SubDataProcessor> sdpRepository, 
             IOrganizationService organizationService,
             IGenericRepository<DataProcessingRegistrationOversightDate> oversightDateRepository, 
@@ -84,7 +82,6 @@ namespace Core.ApplicationServices.GDPR
             _oversightOptionAssignmentService = oversightOptionAssignmentService;
             _transactionManager = transactionManager;
             _userContext = userContext;
-            _dataProcessingRegistrationOversightDateRepository = dataProcessingRegistrationOversightDateRepository;
             _sdpRepository = sdpRepository;
             _organizationService = organizationService;
             _oversightDateRepository = oversightDateRepository;
@@ -486,12 +483,10 @@ namespace Core.ApplicationServices.GDPR
             using var transaction = _transactionManager.Begin();
 
             var result = _repository.GetById(id);
-
             if (result.IsNone)
                 return new OperationError(OperationFailure.NotFound);
 
             var registration = result.Value;
-
             if (!_authorizationContext.AllowModify(registration))
                 return new OperationError(OperationFailure.Forbidden);
 
@@ -519,19 +514,6 @@ namespace Core.ApplicationServices.GDPR
                 return new OperationError(OperationFailure.Forbidden);
 
             return authorizedAction(registration);
-        }
-
-        public Result<DataProcessingRegistration, OperationError> UpdateIsOversightCompleted(int id, YesNoUndecidedOption isOversightCompleted)
-        {
-            return Modify<DataProcessingRegistration>(id, registration =>
-            {
-                var oversightDates = registration.SetOversightCompleted(isOversightCompleted);
-                if (oversightDates.HasValue)
-                {
-                    oversightDates.Value.ToList().ForEach(_dataProcessingRegistrationOversightDateRepository.Delete);
-                }
-                return registration;
-            });
         }
 
         public Result<DataProcessingRegistration, OperationError> UpdateOversightScheduledInspectionDate(int id, DateTime? oversightScheduledInspectionDate)

@@ -70,8 +70,8 @@ patterns rather than making all setters private as part of a field addition.
   `Infrastructure.DataAccess\Migrations\EfCore`, including the designer and
   snapshot; inspect generated changes for unrelated model drift.
 - Do not apply migrations to a database unless explicitly requested.
-- Update read models and their maintenance paths only when the field is required
-  there. Reuse existing authorization, transaction, and event behavior; consult
+- Follow the [KITOS read models skill](../kitos-read-models/SKILL.md) when a field
+  affects a read model. Reuse existing authorization, transaction, and event behavior. Consult
   `kitos-transactions` or `kitos-pubsub-events` when changing those concerns.
 
 ## Verify the domain contract directly

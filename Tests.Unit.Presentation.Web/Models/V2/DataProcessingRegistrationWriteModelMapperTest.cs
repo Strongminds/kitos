@@ -175,7 +175,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
 
         public static IEnumerable<object[]> GetUndefinedOversightDataPropertiesInput()
         {
-            return CreateGetUndefinedSectionsInput(8);
+            return CreateGetUndefinedSectionsInput(7);
         }
 
         [Theory]
@@ -383,7 +383,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
          bool noOversightOptionRemark,
          bool noOversightInterval,
          bool noOversightIntervalRemark,
-         bool noIsOversightCompleted,
          bool noOversightCompletedRemark,
          bool noOversightScheduledInspectionDate,
          bool noOversightDates)
@@ -391,7 +390,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             //Arrange
             var input = new UpdateDataProcessingRegistrationRequestDTO();
 
-            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noIsOversightCompleted, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
+            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
 
             //Act
             var output = _sut.FromPATCH(input).Oversight.Value;
@@ -401,7 +400,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(noOversightOptionRemark, output.OversightOptionsRemark.IsUnchanged);
             Assert.Equal(noOversightInterval, output.OversightInterval.IsUnchanged);
             Assert.Equal(noOversightIntervalRemark, output.OversightIntervalRemark.IsUnchanged);
-            Assert.Equal(noIsOversightCompleted, output.IsOversightCompleted.IsUnchanged);
             Assert.Equal(noOversightCompletedRemark, output.OversightCompletedRemark.IsUnchanged);
             Assert.Equal(noOversightDates, output.OversightDates.IsUnchanged);
         }
@@ -413,7 +411,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noOversightOptionRemark,
             bool noOversightInterval,
             bool noOversightIntervalRemark,
-            bool noIsOversightCompleted,
             bool noOversightCompletedRemark,
             bool noOversightScheduledInspectionDate,
             bool noOversightDates)
@@ -421,7 +418,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             //Arrange
             var input = new CreateDataProcessingRegistrationRequestDTO { Name = A<string>() };
 
-            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noIsOversightCompleted, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
+            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
 
             //Act
             var output = _sut.FromPOST(input).Oversight.Value;
@@ -431,7 +428,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(noOversightOptionRemark, output.OversightOptionsRemark.IsUnchanged);
             Assert.Equal(noOversightInterval, output.OversightInterval.IsUnchanged);
             Assert.Equal(noOversightIntervalRemark, output.OversightIntervalRemark.IsUnchanged);
-            Assert.Equal(noIsOversightCompleted, output.IsOversightCompleted.IsUnchanged);
             Assert.Equal(noOversightCompletedRemark, output.OversightCompletedRemark.IsUnchanged);
             Assert.Equal(noOversightDates, output.OversightDates.IsUnchanged);
         }
@@ -443,7 +439,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noOversightOptionRemark,
             bool noOversightInterval,
             bool noOversightIntervalRemark,
-            bool noIsOversightCompleted,
             bool noOversightCompletedRemark,
             bool noOversightScheduledInspectionDate,
             bool noOversightDates)
@@ -451,7 +446,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             //Arrange
             var input = new UpdateDataProcessingRegistrationRequestDTO();
 
-            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noIsOversightCompleted, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
+            ConfigureOversightRequestContext(noOversightOptionUuids, noOversightOptionRemark, noOversightInterval, noOversightIntervalRemark, noOversightCompletedRemark, noOversightScheduledInspectionDate, noOversightDates);
 
             //Act
             var output = _sut.FromPUT(input).Oversight.Value;
@@ -461,7 +456,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.True(output.OversightOptionsRemark.HasChange);
             Assert.True(output.OversightInterval.HasChange);
             Assert.True(output.OversightIntervalRemark.HasChange);
-            Assert.True(output.IsOversightCompleted.HasChange);
             Assert.True(output.OversightCompletedRemark.HasChange);
             Assert.True(output.OversightDates.HasChange);
         }
@@ -669,8 +663,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(input.OversightInterval?.ToIntervalOption(),
                 AssertPropertyContainsDataChange(output.OversightInterval));
             Assert.Equal(input.OversightIntervalRemark, AssertPropertyContainsDataChange(output.OversightIntervalRemark));
-            Assert.Equal(input.IsOversightCompleted?.ToYesNoUndecidedOption(),
-                AssertPropertyContainsDataChange(output.IsOversightCompleted));
             Assert.Equal(input.OversightCompletedRemark, AssertPropertyContainsDataChange(output.OversightCompletedRemark));
             Assert.Equal(input.OversightScheduledInspectionDate, AssertPropertyContainsDataChange(output.OversightScheduledInspectionDate));
             AssertOversightDates(input.OversightDates, AssertPropertyContainsDataChange(output.OversightDates));
@@ -748,7 +740,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             bool noOversightOptionRemark,
             bool noOversightInterval,
             bool noOversightIntervalRemark,
-            bool noIsOversightCompleted,
             bool noOversightCompletedRemark,
             bool noOversightScheduledInspectionDate,
             bool noOversightDates)
@@ -759,7 +750,6 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             if (noOversightOptionRemark) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightOptionsRemark));
             if (noOversightInterval) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightInterval));
             if (noOversightIntervalRemark) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightIntervalRemark));
-            if (noIsOversightCompleted) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.IsOversightCompleted));
             if (noOversightCompletedRemark) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightCompletedRemark));
             if (noOversightScheduledInspectionDate) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightScheduledInspectionDate));
             if (noOversightDates) sectionProperties.Remove(nameof(DataProcessingRegistrationOversightWriteRequestDTO.OversightDates));

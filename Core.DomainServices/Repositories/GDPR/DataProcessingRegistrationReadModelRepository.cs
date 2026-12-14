@@ -1,8 +1,10 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using Core.Abstractions.Extensions;
 using Core.Abstractions.Types;
 using Core.DomainModel.GDPR.Read;
+using Core.DomainModel.Shared;
 using Core.DomainServices.Extensions;
 using Core.DomainServices.Queries.DataProcessingRegistrations;
 
@@ -71,10 +73,16 @@ namespace Core.DomainServices.Repositories.GDPR
                 .Distinct();
         }
 
-        public IQueryable<DataProcessingRegistrationReadModel> GetReadModelsMustUpdateToChangeActiveState()
+        public IQueryable<DataProcessingRegistrationReadModel> GetReadModelsWithStaleDateDependentFields()
         {
-
             var now = DateTime.Now;
+            var staleContractStateIds = GetReadModelIdsWithStaleContractState(now);
+
+            return FilterReadModelsWithStaleDateDependentFields(staleContractStateIds, now);
+        }
+
+        private List<int> GetReadModelIdsWithStaleContractState(DateTime now)
+        {
             var expiringReadModelIds = _repository
                 .AsQueryable()
                 .Transform(new QueryReadModelsWhichShouldExpire(now).Apply)
@@ -86,10 +94,22 @@ namespace Core.DomainServices.Repositories.GDPR
                 .Transform(new QueryReadModelsWhichShouldBecomeActive(now).Apply)
                 .Select(x => x.Id)
                 .ToList();
-            
-            var idsOfReadModelsWhichMustUpdate = expiringReadModelIds.Concat(activatingReadModelIds).Distinct().ToList();
 
-            return _repository.AsQueryable().ByIds(idsOfReadModelsWhichMustUpdate);
+            return expiringReadModelIds.Union(activatingReadModelIds).ToList();
+        }
+
+        private IQueryable<DataProcessingRegistrationReadModel> FilterReadModelsWithStaleDateDependentFields(
+            List<int> staleContractStateIds,
+            DateTime now)
+        {
+            var startOfTomorrow = now.Date.AddDays(1);
+
+            return from model in _repository.AsQueryable()
+                   let expectedOversightStatus = model.SourceEntity.OversightDates.Any(date => date.OversightDate < startOfTomorrow)
+                       ? YesNoUndecidedOption.Yes
+                       : YesNoUndecidedOption.No
+                   where staleContractStateIds.Contains(model.Id) || model.IsOversightCompleted != expectedOversightStatus
+                   select model;
         }
     }
 }

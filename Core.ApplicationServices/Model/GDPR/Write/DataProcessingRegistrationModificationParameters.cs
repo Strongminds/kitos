@@ -85,8 +85,6 @@ namespace Core.ApplicationServices.Model.GDPR.Write
                 changed.Add(nameof(oversight.OversightInterval));
             if (oversight.OversightIntervalRemark.HasChange)
                 changed.Add(nameof(oversight.OversightIntervalRemark));
-            if (oversight.IsOversightCompleted.HasChange)
-                changed.Add(nameof(oversight.IsOversightCompleted));
             if (oversight.OversightCompletedRemark.HasChange)
                 changed.Add(nameof(oversight.OversightCompletedRemark));
             if (oversight.OversightScheduledInspectionDate.HasChange)
