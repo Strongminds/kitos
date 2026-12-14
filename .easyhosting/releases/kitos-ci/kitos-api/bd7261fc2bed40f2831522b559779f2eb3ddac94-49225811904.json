@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "sha256:dddd0567aae79a2734ad5b036110f6839abc3d0178fa1b8cce03c3b9f316c729",
+  "applicationId": "kitos-dev",
+  "serviceName": "kitos-api",
+  "repositoryUrl": "https://github.com/Strongminds/kitos",
+  "releaseStream": "kitos-ci/kitos-api",
+  "sourceRevision": {
+    "requestedKind": "DefaultBranch",
+    "requestedValue": "",
+    "resolvedCommitSha": "bd7261fc2bed40f2831522b559779f2eb3ddac94"
+  },
+  "image": {
+    "repository": "ghcr.io/strongminds/kitos-kitos-api",
+    "digest": "sha256:dddd0567aae79a2734ad5b036110f6839abc3d0178fa1b8cce03c3b9f316c729"
+  },
+  "build": {
+    "createdAt": "2026-12-14T06:19:28Z",
+    "runUrl": "https://github.com/Strongminds/kitos/actions/runs/49225811904"
+  }
+}
