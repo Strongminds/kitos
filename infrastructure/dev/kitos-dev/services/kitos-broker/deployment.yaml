@@ -38,7 +38,7 @@ spec:
             secretKeyRef:
               key: RabbitMqPassword
               name: user-secret
-        image: ghcr.io/strongminds/kitos-kitos-broker@sha256:f7b3966c8fe1640477a8e768916966f0d37464cbbe0ecde65ff71bf7f3cffc50
+        image: ghcr.io/strongminds/kitos-kitos-broker@sha256:48d9d1fe6d113778b3188de857b55accd5794ac871462f0bb63be5cb238eb2c3
         name: kitos-broker
         ports: []
         resources:
