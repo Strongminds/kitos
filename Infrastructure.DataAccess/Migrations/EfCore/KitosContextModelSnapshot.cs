@@ -4878,7 +4878,13 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<string>("DataProcessingRegistrationsConcludedAsCsv")
                         .HasColumnType("text");
 
+                    b.Property<string>("DependsOnInterfacesIdsAsCsv")
+                        .HasColumnType("text");
+
                     b.Property<string>("DependsOnInterfacesNamesAsCsv")
+                        .HasColumnType("text");
+
+                    b.Property<string>("DependsOnInterfacesVersionsAsCsv")
                         .HasColumnType("text");
 
                     b.Property<DateTime?>("ExpirationDate")

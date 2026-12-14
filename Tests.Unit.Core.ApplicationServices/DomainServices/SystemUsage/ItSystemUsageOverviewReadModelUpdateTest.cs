@@ -141,7 +141,9 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             var outgoingRelationInterface = new ItInterface
             {
                 Id = A<int>(),
-                Name = A<string>()
+                Name = A<string>(),
+                ItInterfaceId = "related-interface-id",
+                Version = "2.1"
             };
             var outgoingRelationItSystemUsage = new ItSystemUsage
             {
@@ -538,6 +540,8 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
 
             //Outgoing Relation interfaces
             Assert.Equal(outgoingRelationInterface.Name, readModel.DependsOnInterfacesNamesAsCsv);
+            Assert.Equal("related-interface-id", readModel.DependsOnInterfacesIdsAsCsv);
+            Assert.Equal("2.1", readModel.DependsOnInterfacesVersionsAsCsv);
             var rmDependsOnInterface = Assert.Single(readModel.DependsOnInterfaces);
             Assert.Equal(outgoingRelationInterface.Id, rmDependsOnInterface.InterfaceId);
             Assert.Equal(outgoingRelationInterface.Uuid, rmDependsOnInterface.InterfaceUuid);

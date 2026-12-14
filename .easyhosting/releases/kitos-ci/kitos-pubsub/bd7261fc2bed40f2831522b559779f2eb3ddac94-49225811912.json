@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "sha256:fa40a6353a75aa7c78a8ec59f1570b1ce444c301cf8f552b1c5ad14df62d987c",
+  "applicationId": "kitos-dev",
+  "serviceName": "kitos-pubsub",
+  "repositoryUrl": "https://github.com/Strongminds/kitos",
+  "releaseStream": "kitos-ci/kitos-pubsub",
+  "sourceRevision": {
+    "requestedKind": "DefaultBranch",
+    "requestedValue": "",
+    "resolvedCommitSha": "bd7261fc2bed40f2831522b559779f2eb3ddac94"
+  },
+  "image": {
+    "repository": "ghcr.io/strongminds/kitos-kitos-pubsub",
+    "digest": "sha256:fa40a6353a75aa7c78a8ec59f1570b1ce444c301cf8f552b1c5ad14df62d987c"
+  },
+  "build": {
+    "createdAt": "2026-12-14T06:20:35Z",
+    "runUrl": "https://github.com/Strongminds/kitos/actions/runs/49225811912"
+  }
+}

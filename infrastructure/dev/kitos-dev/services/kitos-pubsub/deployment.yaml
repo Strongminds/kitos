@@ -68,7 +68,7 @@ spec:
             configMapKeyRef:
               key: RabbitMQ__HostName
               name: user-variables
-        image: ghcr.io/strongminds/kitos-kitos-pubsub@sha256:b1abdb08dc637627d98459b0537d4be2f8e31be766fb4b2caecc07a80c8b0ed1
+        image: ghcr.io/strongminds/kitos-kitos-pubsub@sha256:fa40a6353a75aa7c78a8ec59f1570b1ce444c301cf8f552b1c5ad14df62d987c
         name: kitos-pubsub
         ports:
         - containerPort: 8080

@@ -152,5 +152,10 @@ namespace Core.DomainModel.Advice
         {
             return AdviceType == type;
         }
+
+        public void Deactivate()
+        {
+            IsActive = false;
+        }
     }
 }
