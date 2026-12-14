@@ -28,6 +28,7 @@ namespace Core.DomainModel.ItSystemUsage.GDPR
         public string TechnicalSupervisionDocumentationUrlName { get; set; }
         public string TechnicalSupervisionDocumentationUrl { get; set; }
         public DataOptions? UserSupervision { get; set; }
+        public DateTime? UserSupervisionDate { get; set; }
         public string UserSupervisionDocumentationUrl { get; set; }
         public string UserSupervisionDocumentationUrlName { get; set; }
         public DateTime? NextDataRetentionEvaluationDate { get; set; }
