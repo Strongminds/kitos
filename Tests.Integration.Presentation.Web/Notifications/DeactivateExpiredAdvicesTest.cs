@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Threading.Tasks;
 using AutoFixture;
@@ -17,7 +18,9 @@ using Infrastructure.DataAccess;
 using Infrastructure.DataAccess.Services;
 using Infrastructure.Services.DataAccess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using Moq;
+using Npgsql;
 using Tests.Integration.Presentation.Web.Tools;
 using Tests.Integration.Presentation.Web.Tools.XUnit;
 using Xunit;
@@ -31,7 +34,7 @@ namespace Tests.Integration.Presentation.Web.Notifications
         public async Task Execute_OnlyDeactivatesActiveScheduledNotificationsPastTheirEndDate()
         {
             await using var db = TestEnvironment.GetDatabase();
-            await using var transaction = await db.Database.BeginTransactionAsync();
+            await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.RepeatableRead);
             var ownerId = await db.Users.Select(user => user.Id).FirstAsync();
             var today = new DateTime(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc);
             var yesterday = today.AddDays(-1);
@@ -70,7 +73,7 @@ namespace Tests.Integration.Presentation.Web.Notifications
         }
 
         [Fact]
-        public void DeactivateExpired_WhenStopDateIsExtendedBeforeJobRuns_LeavesAdviceActive()
+        public void DeactivateExpired_WhenStopDateChangesAfterRead_FailsWithSerializationErrorAndRetriesWithNewDates()
         {
             using var db = TestEnvironment.GetDatabase();
             var today = new DateTime(2026, 10, 2, 0, 0, 0, DateTimeKind.Utc);
@@ -81,12 +84,17 @@ namespace Tests.Integration.Presentation.Web.Notifications
             {
                 var hangfireApi = CreateHangfireApi(extended, stillExpired);
                 var newStopDate = today.AddDays(1);
-                ExtendStopDate(extended.Id, newStopDate);
+                var failure = Record.Exception(() =>
+                    DeactivateTestAdvices(today, adviceIds, hangfireApi.Object,
+                        () => ExtendStopDate(extended.Id, newStopDate)));
 
-                using var jobDatabase = TestEnvironment.GetDatabase();
-                var repository = CreateScopedAdviceRepository(jobDatabase, adviceIds);
-                var service = CreateAdviceService(jobDatabase, today, hangfireApi.Object, repository);
-                Assert.Equal(1, service.DeactivateExpired());
+                var postgresError = Assert.IsType<PostgresException>(failure?.GetBaseException());
+                Assert.Equal(PostgresErrorCodes.SerializationFailure, postgresError.SqlState);
+                AssertPersistedAdvice(db, extended.Id, newStopDate, isActive: true);
+                AssertPersistedAdvice(db, stillExpired.Id, stillExpired.StopDate, isActive: true);
+                hangfireApi.Verify(x => x.RemoveRecurringJobIfExists(It.IsAny<string>()), Times.Never);
+
+                Assert.Equal(1, DeactivateTestAdvices(today, adviceIds, hangfireApi.Object));
 
                 AssertPersistedAdvice(db, extended.Id, newStopDate, isActive: true);
                 AssertPersistedAdvice(db, stillExpired.Id, stillExpired.StopDate, isActive: false);
@@ -118,13 +126,29 @@ namespace Tests.Integration.Presentation.Web.Notifications
             db.SaveChanges();
         }
 
-        private static IGenericRepository<Advice> CreateScopedAdviceRepository(KitosContext db, int[] adviceIds)
+        private static int DeactivateTestAdvices(DateTime today, int[] adviceIds, IHangfireApi hangfireApi,
+            Action? beforeSave = null)
+        {
+            using var db = TestEnvironment.GetDatabase();
+            var repository = CreateScopedAdviceRepository(db, adviceIds, beforeSave);
+            return CreateAdviceService(db, today, hangfireApi, repository).DeactivateExpired();
+        }
+
+        private static IGenericRepository<Advice> CreateScopedAdviceRepository(KitosContext db, int[] adviceIds,
+            Action? beforeSave = null)
         {
             var repository = new GenericRepository<Advice>(db);
             var scopedRepository = new Mock<IGenericRepository<Advice>>(MockBehavior.Strict);
             scopedRepository.Setup(x => x.AsQueryable())
                 .Returns(() => repository.AsQueryable().Where(advice => adviceIds.Contains(advice.Id)));
-            scopedRepository.Setup(x => x.Save()).Callback(repository.Save);
+            scopedRepository.Setup(x => x.Save()).Callback(() =>
+            {
+                Assert.Equal(IsolationLevel.RepeatableRead,
+                    db.Database.CurrentTransaction?.GetDbTransaction().IsolationLevel);
+                // Commit the concurrent change after the service's read and before its write.
+                beforeSave?.Invoke();
+                repository.Save();
+            });
             return scopedRepository.Object;
         }
 

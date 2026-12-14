@@ -4,6 +4,7 @@ using Core.DomainModel.ItSystem;
 using Core.DomainServices;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.Linq;
 using System.Net.Mail;
 using System.Text;
@@ -378,7 +379,8 @@ namespace Core.ApplicationServices
 
         private int DeactivateExpiredAdvices(DateTime today)
         {
-            using var transaction = _transactionManager.Begin();
+            // PostgreSQL rejects writes to rows changed after the read, so Hangfire can retry with the new dates.
+            using var transaction = _transactionManager.Begin(IsolationLevel.RepeatableRead);
             var deactivatedCount = DeactivateActiveExpiredAdvices(today);
             transaction.Commit();
             return deactivatedCount;
