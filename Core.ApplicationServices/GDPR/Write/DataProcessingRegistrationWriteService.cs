@@ -490,20 +490,26 @@ namespace Core.ApplicationServices.GDPR.Write
         {
             foreach (var date in newDates)
             {
-                var parameters = new UpdatedDataProcessingRegistrationOversightDateParameters
-                {
-                    CompletedAt = date.CompletedAt.AsChangedValue(),
-                    Remark = date.Remark == null ? OptionalValueChange<string>.None : date.Remark.AsChangedValue(),
-                    OversightReportLink = date.OversightReportLink == null ? OptionalValueChange<string>.None : date.OversightReportLink.AsChangedValue(),
-                    OversightReportLinkName = date.OversightReportLinkName == null ? OptionalValueChange<string>.None : date.OversightReportLinkName.AsChangedValue(),
-                    OversightOptionUuid = date.OversightOptionUuid.HasValue ? date.OversightOptionUuid.AsChangedValue() : OptionalValueChange<Guid?>.None
-                };
+                var parameters = MapOversightDateReplacementParameters(date);
                 var error = AuthorizeUpdate(dpr, parameters);
                 if (error.HasValue)
                     return error;
             }
 
             return Maybe<OperationError>.None;
+        }
+
+        private static UpdatedDataProcessingRegistrationOversightDateParameters MapOversightDateReplacementParameters(
+            UpdatedDataProcessingRegistrationOversightDate date)
+        {
+            return new UpdatedDataProcessingRegistrationOversightDateParameters
+            {
+                CompletedAt = date.CompletedAt.AsChangedValue(),
+                Remark = date.Remark == null ? OptionalValueChange<string>.None : date.Remark.AsChangedValue(),
+                OversightReportLink = date.OversightReportLink == null ? OptionalValueChange<string>.None : date.OversightReportLink.AsChangedValue(),
+                OversightReportLinkName = date.OversightReportLinkName == null ? OptionalValueChange<string>.None : date.OversightReportLinkName.AsChangedValue(),
+                OversightOptionUuid = date.OversightOptionUuid.HasValue ? date.OversightOptionUuid.AsChangedValue() : OptionalValueChange<Guid?>.None
+            };
         }
 
         private Maybe<OperationError> UpdateOversightOptions(DataProcessingRegistration dpr, Maybe<IEnumerable<Guid>> oversightOptionUuids)
