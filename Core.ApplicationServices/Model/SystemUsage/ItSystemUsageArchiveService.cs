@@ -28,6 +28,9 @@ namespace Core.ApplicationServices.Model.SystemUsage
             if (!authorizationContext.AllowCreate<ItSystemUsageArchive>(systemUsage.OrganizationId))
                 return new OperationError("User is not allowed to create it-system usage archives", OperationFailure.Forbidden);
 
+            if (!authorizationContext.AllowDelete(systemUsage))
+                return new OperationError("User is not allowed to delete the system usage being archived", OperationFailure.Forbidden);
+
             var snapshot = CreateSnapshot(systemUsage);
             var archiveReferences = CreateArchiveReferences(parameters);
             var archive = CreateArchive(systemUsage, parameters, snapshot, archiveReferences, organizationalUserContext.UserId);

@@ -211,7 +211,11 @@ namespace Core.ApplicationServices.System
 
             if (conflicts.Contains(SystemDeletionConflict.InUse))
             {
-                var failedUsageDeletion = system.Usages.ToList().Select(usage => _systemUsageService.Delete(usage.Id)).FirstOrDefault(x => x.Failed);
+                var usages = system.Usages.ToList();
+                if (usages.Any(usage => !_authorizationContext.AllowDelete(usage)))
+                    return SystemDeleteResult.Forbidden;
+
+                var failedUsageDeletion = usages.Select(usage => _systemUsageService.Delete(usage.Id)).FirstOrDefault(x => x.Failed);
                 if (failedUsageDeletion != null)
                 {
                     _logger.Error("Failed to delete system with id {id} because deleting usages failed", id);

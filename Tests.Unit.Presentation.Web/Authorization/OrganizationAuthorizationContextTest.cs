@@ -173,6 +173,47 @@ namespace Tests.Unit.Presentation.Web.Authorization
         }
 
         [Theory]
+        [InlineData(true, false, false, true)]
+        [InlineData(false, true, false, true)]
+        [InlineData(false, false, true, false)]
+        [InlineData(false, false, false, false)]
+        public void HasPermission_ManageSystemUsageDeletionRestriction_RequiresAnAdministrator(
+            bool isGlobalAdmin, bool isOrganizationAdmin, bool isOtherOrganizationAdmin, bool expected)
+        {
+            var organizationId = A<int>();
+            ExpectUserIsGlobalAdmin(isGlobalAdmin);
+            ExpectHasRoleReturns(organizationId, OrganizationRole.LocalAdmin, isOrganizationAdmin);
+            ExpectHasRoleReturns(organizationId + 1, OrganizationRole.LocalAdmin, isOtherOrganizationAdmin);
+
+            var permission = new ManageSystemUsageDeletionRestrictionPermission(organizationId);
+
+            Assert.Equal(expected, _sut.HasPermission(permission));
+        }
+
+        [Theory]
+        [InlineData(false, false, false, false, true)]
+        [InlineData(true, false, false, false, false)]
+        [InlineData(true, false, false, true, false)]
+        [InlineData(true, false, true, false, true)]
+        [InlineData(true, true, false, false, true)]
+        public void AllowDelete_SystemUsageUsesTheRestrictionOfItsOwningOrganization(
+            bool restrictDeletion, bool isGlobalAdmin, bool isUsageOrganizationAdmin, bool isSystemOrganizationAdmin, bool expected)
+        {
+            var organization = new Organization { Id = A<int>() };
+            organization.UpdateSystemUsageDeletionRestriction(restrictDeletion);
+            var system = new ItSystem { OrganizationId = A<int>() };
+            var usage = new ItSystemUsage { Organization = organization, OrganizationId = organization.Id, ItSystem = system };
+            ExpectUserIsGlobalAdmin(isGlobalAdmin);
+            ExpectHasRoleInSameOrganizationAsReturns(usage, true);
+            ExpectHasModuleLevelAccessReturns(usage, true);
+            ExpectHasRoleReturns(organization.Id, OrganizationRole.LocalAdmin, isUsageOrganizationAdmin);
+            ExpectHasRoleReturns(system.OrganizationId, OrganizationRole.LocalAdmin, isSystemOrganizationAdmin);
+
+            Assert.True(_sut.AllowModify(usage));
+            Assert.Equal(expected, _sut.AllowDelete(usage));
+        }
+
+        [Theory]
         [InlineData(true, false, true)]
         [InlineData(false, true, true)]
         [InlineData(false, false, false)]

@@ -278,6 +278,8 @@ namespace Core.ApplicationServices.Authorization
                     ItSystem system =>
                         //Even rightsholders are not allowed to delete systems
                         IsGlobalAdmin() || IsLocalAdmin(system.OrganizationId),
+                    ItSystemUsage usage when usage.Organization.RestrictSystemUsageDeletion =>
+                        IsGlobalAdmin() || IsLocalAdmin(usage.OrganizationId),
                     OrganizationRight right =>
                         // Only global admin can set other users as global admins
                         AllowAdministerOrganizationRight(right),
@@ -497,6 +499,11 @@ namespace Core.ApplicationServices.Authorization
             return IsGlobalAdmin() ||
                    IsLocalAdmin(organizationId) ||
                    IsOrganizationModuleAdmin(organizationId);
+        }
+
+        public bool Visit(ManageSystemUsageDeletionRestrictionPermission permission)
+        {
+            return IsGlobalAdmin() || IsLocalAdmin(permission.OrganizationId);
         }
 
         public bool Visit(BulkAdministerOrganizationUnitRegistrations permission)

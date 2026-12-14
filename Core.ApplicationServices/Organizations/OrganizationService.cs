@@ -195,6 +195,14 @@ namespace Core.ApplicationServices.Organizations
             return newOrg;
         }
 
+        public Result<Organization, OperationError> GetOrganizationForSystemUsageDeletionAdministration(Guid organizationUuid)
+        {
+            return GetOrganization(organizationUuid)
+                .Bind(organization => _authorizationContext.HasPermission(new ManageSystemUsageDeletionRestrictionPermission(organization.Id))
+                    ? Result<Organization, OperationError>.Success(organization)
+                    : new OperationError(OperationFailure.Forbidden));
+        }
+
         public Result<Organization, OperationError> GetOrganization(Guid organizationUuid, OrganizationDataReadAccessLevel? withMinimumAccessLevel = null)
         {
             return _repository.GetByUuid(organizationUuid).Match<Result<Organization, OperationError>>(organization =>

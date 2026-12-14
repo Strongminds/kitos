@@ -120,6 +120,20 @@ public class OrganizationWriteService : IOrganizationWriteService {
                     }));
     }
 
+    public Result<bool, OperationError> UpdateSystemUsageDeletionRestriction(Guid organizationUuid, bool restrictSystemUsageDeletion)
+    {
+        using var transaction = _transactionManager.Begin();
+        return _organizationService.GetOrganizationForSystemUsageDeletionAdministration(organizationUuid)
+            .Select(organization =>
+            {
+                organization.UpdateSystemUsageDeletionRestriction(restrictSystemUsageDeletion);
+                _organizationRepository.Update(organization);
+                _domainEvents.Raise(new EntityUpdatedEvent<Organization>(organization));
+                transaction.Commit();
+                return organization.RestrictSystemUsageDeletion;
+            });
+    }
+
     private Result<Organization, OperationError> PerformUIRootConfigUpdates(Organization organization,
         UIRootConfigUpdateParameters parameters)
     {

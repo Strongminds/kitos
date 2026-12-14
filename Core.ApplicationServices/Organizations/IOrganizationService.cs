@@ -25,6 +25,7 @@ namespace Core.ApplicationServices.Organizations
         Result<Organization, OperationFailure> CreateNewOrganization(Organization newOrg);
 
         public Result<Organization, OperationError> GetOrganization(Guid organizationUuid, OrganizationDataReadAccessLevel? withMinimumAccessLevel = null);
+        Result<Organization, OperationError> GetOrganizationForSystemUsageDeletionAdministration(Guid organizationUuid);
         public Result<IQueryable<Organization>, OperationError> GetAllOrganizations();
         public IQueryable<Organization> SearchAccessibleOrganizations(bool onlyWithMembershipAccess, params IDomainQuery<Organization>[] conditions);
         public IQueryable<Organization> SearchAccessibleOrganizations(params IDomainQuery<Organization>[] conditions);

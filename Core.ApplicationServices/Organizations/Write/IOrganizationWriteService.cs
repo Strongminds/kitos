@@ -25,5 +25,7 @@ namespace Core.ApplicationServices.Organizations.Write
 
         Result<Config, OperationError> PatchUIRootConfig(Guid organizationUuid, UIRootConfigUpdateParameters updateParameters);
 
+        Result<bool, OperationError> UpdateSystemUsageDeletionRestriction(Guid organizationUuid, bool restrictSystemUsageDeletion);
+
     }
 }
