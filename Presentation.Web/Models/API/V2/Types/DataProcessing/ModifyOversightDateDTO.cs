@@ -18,8 +18,7 @@ namespace Presentation.Web.Models.API.V2.Types.DataProcessing
         public string? Remark { get; set; }
 
         /// <summary>
-        /// (Supplier Field): OversightReportLink.Url
-        /// (Shared Supplier Field): OversightReportLink.Name
+        /// Link to the oversight report.
         /// </summary>
         public SimpleLinkDTO? OversightReportLink { get; set; }
         /// <summary>
