@@ -13,20 +13,28 @@ namespace Tests.Unit.Core.ApplicationServices.DomainServices.GDPR
     public class DataProcessingRegistrationReadModelRepositoryTest
     {
         [Theory]
-        [InlineData(0, YesNoUndecidedOption.No, true)]
-        [InlineData(1, YesNoUndecidedOption.No, false)]
-        [InlineData(1, YesNoUndecidedOption.Yes, true)]
-        [InlineData(-1, YesNoUndecidedOption.Yes, false)]
-        [InlineData(null, YesNoUndecidedOption.No, false)]
-        [InlineData(null, null, true)]
+        [InlineData(YesNoUndecidedOption.No, true, 1, 0)]
+        [InlineData(YesNoUndecidedOption.No, true, 1, -1)]
+        [InlineData(YesNoUndecidedOption.No, false, 1)]
+        [InlineData(YesNoUndecidedOption.Yes, true, 1)]
+        [InlineData(YesNoUndecidedOption.Yes, false, -1)]
+        [InlineData(YesNoUndecidedOption.No, false)]
+        [InlineData(null, true)]
         public void GetReadModelsWithStaleDateDependentFields_Finds_Stale_Oversight_Status(
-            int? daysFromToday, YesNoUndecidedOption? storedStatus, bool expectedStale)
+            YesNoUndecidedOption? storedStatus, bool expectedStale, params int[] oversightDaysFromToday)
         {
+            var today = DateTime.Today;
+            var registration = new DataProcessingRegistration();
+            foreach (var daysFromToday in oversightDaysFromToday)
+            {
+                registration.AssignOversightDate(today.AddDays(daysFromToday).AddHours(12), string.Empty, null, null, null);
+            }
+
             var readModel = new DataProcessingRegistrationReadModel
             {
-                SourceEntity = new DataProcessingRegistration(),
+                SourceEntity = registration,
                 ActiveAccordingToMainContract = true,
-                LatestOversightDate = daysFromToday.HasValue ? DateTime.Today.AddDays(daysFromToday.Value).AddHours(12) : null,
+                LatestOversightDate = registration.GetLatestOversight().Select(x => (DateTime?)x.OversightDate).GetValueOrDefault(),
                 IsOversightCompleted = storedStatus
             };
             var repository = new Mock<IGenericRepository<DataProcessingRegistrationReadModel>>();

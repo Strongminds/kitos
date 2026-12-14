@@ -184,15 +184,17 @@ namespace Tests.Unit.Core.Model
         }
 
         [Theory]
-        [InlineData(-1, YesNoUndecidedOption.Yes)]
-        [InlineData(0, YesNoUndecidedOption.Yes)]
-        [InlineData(1, YesNoUndecidedOption.No)]
-        public void IsOversightCompleted_Uses_Latest_Oversight_Date(int daysFromToday, YesNoUndecidedOption expected)
+        [InlineData(2, -1, YesNoUndecidedOption.Yes)]
+        [InlineData(-1, 2, YesNoUndecidedOption.Yes)]
+        [InlineData(2, 0, YesNoUndecidedOption.Yes)]
+        [InlineData(2, 1, YesNoUndecidedOption.No)]
+        public void IsOversightCompleted_Uses_Any_Date_On_Or_Before_Today(
+            int firstDaysFromToday, int secondDaysFromToday, YesNoUndecidedOption expected)
         {
             var today = DateTime.Today;
             var dpr = new DataProcessingRegistration();
-            dpr.AssignOversightDate(today.AddDays(-2), string.Empty, null, null, null);
-            dpr.AssignOversightDate(today.AddDays(daysFromToday).AddHours(12), string.Empty, null, null, null);
+            dpr.AssignOversightDate(today.AddDays(firstDaysFromToday), string.Empty, null, null, null);
+            dpr.AssignOversightDate(today.AddDays(secondDaysFromToday).AddHours(12), string.Empty, null, null, null);
 
             Assert.Equal(expected, dpr.IsOversightCompleted);
         }

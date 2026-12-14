@@ -340,7 +340,7 @@ namespace Core.DomainModel.GDPR
         }
 
         public YesNoUndecidedOption IsOversightCompleted =>
-            GetLatestOversight().Select(x => x.OversightDate.Date <= DateTime.Today).GetValueOrDefault()
+            OversightDates.Any(x => x.OversightDate.Date <= DateTime.Today)
                 ? YesNoUndecidedOption.Yes
                 : YesNoUndecidedOption.No;
 

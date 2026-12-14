@@ -1682,8 +1682,9 @@ namespace Tests.Integration.Presentation.Web.GDPR.V2
             Assert.Equal(expected.OversightOptionsRemark, actual.OversightOptionsRemark);
             Assert.Equal(expected.OversightInterval, actual.OversightInterval);
             Assert.Equal(expected.OversightIntervalRemark, actual.OversightIntervalRemark);
-            var latestOversightDate = expected.OversightDates?.Max(x => (DateTime?)x.CompletedAt);
-            Assert.Equal(latestOversightDate < DateTime.Today.AddDays(1) ? YesNoUndecidedChoice.Yes : YesNoUndecidedChoice.No, actual.IsOversightCompleted);
+            var startOfTomorrow = DateTime.Today.AddDays(1);
+            var hasCompletedOversight = expected.OversightDates?.Any(x => x.CompletedAt < startOfTomorrow) == true;
+            Assert.Equal(hasCompletedOversight ? YesNoUndecidedChoice.Yes : YesNoUndecidedChoice.No, actual.IsOversightCompleted);
             Assert.Equal(expected.OversightCompletedRemark, actual.OversightCompletedRemark);
             DateTimeTestHelper.AssertEqual(expected.OversightScheduledInspectionDate, actual.OversightScheduledInspectionDate);
             AssertOversightDates(expected.OversightDates, actual.OversightDates);

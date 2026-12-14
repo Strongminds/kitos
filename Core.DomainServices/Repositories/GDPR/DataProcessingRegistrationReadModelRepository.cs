@@ -94,7 +94,9 @@ namespace Core.DomainServices.Repositories.GDPR
             return _repository.AsQueryable().Where(model =>
                 idsOfReadModelsWhichMustUpdate.Contains(model.Id) ||
                 model.IsOversightCompleted !=
-                (model.LatestOversightDate < startOfTomorrow ? YesNoUndecidedOption.Yes : YesNoUndecidedOption.No));
+                (model.SourceEntity.OversightDates.Any(x => x.OversightDate < startOfTomorrow)
+                    ? YesNoUndecidedOption.Yes
+                    : YesNoUndecidedOption.No));
         }
     }
 }
