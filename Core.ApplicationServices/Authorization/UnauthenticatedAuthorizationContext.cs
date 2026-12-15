@@ -52,6 +52,11 @@ namespace Core.ApplicationServices.Authorization
             return false;
         }
 
+        public bool AllowDeleteAnySystemUsage(Organization organization)
+        {
+            return false;
+        }
+
         public bool HasPermission(Permission permission)
         {
             return false;

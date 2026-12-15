@@ -77,6 +77,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
 
             SetupSystemUsageLookup(usageUuid, usage);
             SetupAllowCreate(usage.OrganizationId, true);
+            _authorizationContext.Setup(x => x.AllowDelete(usage)).Returns(true);
             SetupCurrentUser(userId);
             _archiveRepository
                 .Setup(x => x.Insert(It.IsAny<ItSystemUsageArchive>()))
@@ -124,6 +125,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             ItSystemUsageArchive? insertedArchive = null;
             SetupSystemUsageLookup(usageUuid, usage);
             SetupAllowCreate(usage.OrganizationId, true);
+            _authorizationContext.Setup(x => x.AllowDelete(usage)).Returns(true);
             _archiveRepository
                 .Setup(x => x.Insert(It.IsAny<ItSystemUsageArchive>()))
                 .Callback<ItSystemUsageArchive>(archive => insertedArchive = archive)
@@ -139,15 +141,18 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             _archiveRepository.Verify(x => x.Save(), Times.Once);
         }
 
-        [Fact]
-        public void Create_Returns_Forbidden_If_User_Cannot_Create_Archive()
+        [Theory]
+        [InlineData(false, true)]
+        [InlineData(true, false)]
+        public void Create_Returns_Forbidden_If_User_Cannot_Create_Archive_Or_Delete_Usage(bool canCreateArchive, bool canDeleteUsage)
         {
             // Arrange
             var usageUuid = A<Guid>();
             var parameters = CreateParameters();
             var usage = CreateSystemUsage();
             SetupSystemUsageLookup(usageUuid, usage);
-            SetupAllowCreate(usage.OrganizationId, false);
+            SetupAllowCreate(usage.OrganizationId, canCreateArchive);
+            _authorizationContext.Setup(x => x.AllowDelete(usage)).Returns(canDeleteUsage);
 
             // Act
             var result = _sut.Create(usageUuid, parameters);

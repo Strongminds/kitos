@@ -135,7 +135,7 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages
         /// <returns></returns>
         [HttpGet]
         [Route("permissions")]
-        [ApiResponse(typeof(ResourceCollectionPermissionsResponseDTO), HttpStatusCode.OK)]
+        [ApiResponse(typeof(ItSystemUsageCollectionPermissionsResponseDTO), HttpStatusCode.OK)]
         [ApiResponse(HttpStatusCode.BadRequest)]
         [ApiResponse(HttpStatusCode.Unauthorized)]
         [ApiResponse(HttpStatusCode.NotFound)]
@@ -146,7 +146,11 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages
 
             return itSystemUsageService
                 .GetCollectionPermissions(organizationUuid)
-                .Select(permissionsResponseMapper.Map)
+                .Select(permissions => new ItSystemUsageCollectionPermissionsResponseDTO
+                {
+                    Create = permissions.Create,
+                    Delete = permissions.Delete
+                })
                 .Match(Ok, FromOperationError);
         }
 

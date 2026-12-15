@@ -59,6 +59,7 @@ namespace Infrastructure.DataAccess.Mapping
             builder.HasIndex(x => x.IsDefaultOrganization).HasDatabaseName("IX_DEFAULT_ORG");
 
             builder.Property(x => x.FkOrgUsersConnected).IsRequired();
+            builder.Property(x => x.RestrictSystemUsageDeletion).HasDefaultValue(false);
             builder.HasOne<User>()
                 .WithMany()
                 .HasForeignKey(x => x.FkOrgUsersConnectedByUserId)

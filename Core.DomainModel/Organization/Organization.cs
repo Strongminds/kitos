@@ -208,6 +208,8 @@ namespace Core.DomainModel.Organization
         /// </summary>
         public bool IsSupplier { get; set; }
 
+        public bool RestrictSystemUsageDeletion { get; private set; }
+
         public virtual ICollection<OrganizationSupplier> UsedAsSupplierByOrganizations { get; set; }
         public virtual ICollection<OrganizationSupplier> Suppliers { get; set; }
 
@@ -697,6 +699,11 @@ namespace Core.DomainModel.Organization
         private bool IsOrganizationSupplierEligible(int typeId)
         {
             return (OrganizationTypeKeys)typeId is (OrganizationTypeKeys.Virksomhed or OrganizationTypeKeys.Interessefællesskab);
+        }
+
+        public void UpdateSystemUsageDeletionRestriction(bool restrictSystemUsageDeletion)
+        {
+            RestrictSystemUsageDeletion = restrictSystemUsageDeletion;
         }
 
         public void UpdateShowDataProcessing(Maybe<bool> showDataProcessing)

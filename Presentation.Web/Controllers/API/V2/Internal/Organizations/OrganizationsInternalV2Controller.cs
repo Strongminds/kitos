@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel.DataAnnotations;
 using Core.ApplicationServices.Organizations;
 using Core.ApplicationServices.Organizations.Write;
 using Core.ApplicationServices.UIConfiguration;
@@ -67,6 +68,49 @@ namespace Presentation.Web.Controllers.API.V2.Internal.Organizations
 
             return _organizationWriteService.PatchUIRootConfig(organizationUuid, updateParameters)
                 .Select(_organizationResponseMapper.ToUIRootConfigDTO)
+                .Match(Ok, FromOperationError);
+        }
+
+        /// <summary>
+        /// Gets the organization's restriction on deleting system usages.
+        /// </summary>
+        /// <param name="organizationUuid">The organization that owns the usages.</param>
+        [HttpGet("{organizationUuid}/system-usage-deletion-restriction")]
+        [ApiResponse(typeof(SystemUsageDeletionRestrictionResponseDTO), HttpStatusCode.OK)]
+        [ApiResponse(HttpStatusCode.BadRequest)]
+        [ApiResponse(HttpStatusCode.Unauthorized)]
+        [ApiResponse(HttpStatusCode.Forbidden)]
+        [ApiResponse(HttpStatusCode.NotFound)]
+        public IActionResult GetSystemUsageDeletionRestriction([NonEmptyGuid] Guid organizationUuid)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            return _organizationService.GetOrganizationForSystemUsageDeletionAdministration(organizationUuid)
+                .Select(organization => new SystemUsageDeletionRestrictionResponseDTO(organization.RestrictSystemUsageDeletion))
+                .Match(Ok, FromOperationError);
+        }
+
+        /// <summary>
+        /// Sets whether system usage deletion is limited to Local Administrators and Global Administrators.
+        /// </summary>
+        /// <param name="organizationUuid">The organization that owns the usages.</param>
+        /// <param name="request">The desired restriction.</param>
+        [HttpPatch("{organizationUuid}/system-usage-deletion-restriction")]
+        [ApiResponse(typeof(SystemUsageDeletionRestrictionResponseDTO), HttpStatusCode.OK)]
+        [ApiResponse(HttpStatusCode.BadRequest)]
+        [ApiResponse(HttpStatusCode.Unauthorized)]
+        [ApiResponse(HttpStatusCode.Forbidden)]
+        [ApiResponse(HttpStatusCode.NotFound)]
+        public IActionResult PatchSystemUsageDeletionRestriction([NonEmptyGuid] Guid organizationUuid,
+            [FromBody][Required] SystemUsageDeletionRestrictionRequestDTO request)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            return _organizationWriteService.UpdateSystemUsageDeletionRestriction(
+                    organizationUuid, request.RestrictSystemUsageDeletion)
+                .Select(restricted => new SystemUsageDeletionRestrictionResponseDTO(restricted))
                 .Match(Ok, FromOperationError);
         }
 

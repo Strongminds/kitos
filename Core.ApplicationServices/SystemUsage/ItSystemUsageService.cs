@@ -2,6 +2,7 @@
 using Core.Abstractions.Types;
 using Core.ApplicationServices.Authorization;
 using Core.ApplicationServices.Model.Shared;
+using Core.ApplicationServices.Model.SystemUsage;
 using Core.ApplicationServices.Organizations;
 using Core.ApplicationServices.References;
 using Core.DomainModel;
@@ -234,11 +235,13 @@ namespace Core.ApplicationServices.SystemUsage
                 }));
         }
 
-        public Result<ResourceCollectionPermissionsResult, OperationError> GetCollectionPermissions(Guid organizationUuid)
+        public Result<ItSystemUsageCollectionPermissionsResult, OperationError> GetCollectionPermissions(Guid organizationUuid)
         {
             return _organizationService
                 .GetOrganization(organizationUuid)
-                .Select(result => ResourceCollectionPermissionsResult.FromOrganizationId<ItSystemUsage>(result.Id, _authorizationContext));
+                .Select(organization => new ItSystemUsageCollectionPermissionsResult(
+                    _authorizationContext.AllowCreate<ItSystemUsage>(organization.Id),
+                    _authorizationContext.AllowDeleteAnySystemUsage(organization)));
         }
 
         public Result<ItSystemUsageSensitiveDataLevel, OperationError> AddSensitiveDataLevel(int itSystemUsageId, SensitiveDataLevel sensitiveDataLevel)

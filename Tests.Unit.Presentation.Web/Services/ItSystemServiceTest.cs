@@ -375,6 +375,7 @@ namespace Tests.Unit.Presentation.Web.Services
             ExpectAllowDeleteReturns(system, true);
             ExpectGetSystemReturns(system.Id, system);
             ExpectTransactionToBeSet();
+            _authorizationContext.Setup(x => x.AllowDelete(systemUsage)).Returns(true);
             _systemUsageServiceMock.Setup(x => x.Delete(systemUsage.Id)).Returns(Result<ItSystemUsage, OperationError>.Success(systemUsage));
             ExpectReferenceDeletionSuccess(system);
 
@@ -1557,6 +1558,32 @@ namespace Tests.Unit.Presentation.Web.Services
 
             //Assert
             AssertUpdateFailure(result, OperationFailure.NotFound);
+        }
+
+        [Fact]
+        public void Delete_WithBreakBindings_DoesNotDeleteAnyUsageWhenOneIsProtected()
+        {
+            var system = CreateSystem();
+            var deletableUsage = new ItSystemUsage { Id = A<int>(), OrganizationId = A<int>(), ItSystem = system };
+            var protectedUsage = new ItSystemUsage { Id = A<int>(), OrganizationId = A<int>(), ItSystem = system };
+            system.Usages.Add(deletableUsage);
+            system.Usages.Add(protectedUsage);
+            ExpectTransactionToBeSet();
+            ExpectGetSystemReturns(system.Id, system);
+            ExpectAllowReadsReturns(system, true);
+            ExpectAllowDeleteReturns(system, true);
+            _authorizationContext.Setup(x => x.AllowDelete(deletableUsage)).Returns(true);
+            _authorizationContext.Setup(x => x.AllowDelete(protectedUsage)).Returns(false);
+            _systemUsageServiceMock.Setup(x => x.Delete(deletableUsage.Id))
+                .Returns(Result<ItSystemUsage, OperationError>.Success(deletableUsage));
+            _systemUsageServiceMock.Setup(x => x.Delete(protectedUsage.Id))
+                .Returns(new OperationError(OperationFailure.Forbidden));
+
+            var result = _sut.Delete(system.Id, breakBindings: true);
+
+            _systemUsageServiceMock.Verify(x => x.Delete(It.IsAny<int>()), Times.Never);
+            _dbTransaction.Verify(x => x.Commit(), Times.Never);
+            Assert.Equal(SystemDeleteResult.Forbidden, result);
         }
 
         [Theory]
