@@ -1,10 +1,10 @@
-using System.ComponentModel.DataAnnotations;
+using Newtonsoft.Json;
 
 namespace Presentation.Web.Models.API.V2.Internal.Request.Organizations
 {
     public class SystemUsageDeletionRestrictionRequestDTO
     {
-        [Required]
+        [JsonRequired]
         public bool RestrictSystemUsageDeletion { get; set; }
     }
 }
