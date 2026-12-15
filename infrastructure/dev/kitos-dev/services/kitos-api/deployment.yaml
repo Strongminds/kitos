@@ -98,7 +98,7 @@ spec:
             configMapKeyRef:
               key: SmtpFromEmail
               name: user-variables
-        image: ghcr.io/strongminds/kitos-kitos-api@sha256:9aa8172401ad51e07fb0a6a27a796f2094cca42ee7f62320cf17f75079b23fb3
+        image: ghcr.io/strongminds/kitos-kitos-api@sha256:9c76c7856a2669b8dbcbe1c3ceab30ba6ce35e20aa7db9fab101fbfc1c4cce96
         name: kitos-api
         ports:
         - containerPort: 8080
