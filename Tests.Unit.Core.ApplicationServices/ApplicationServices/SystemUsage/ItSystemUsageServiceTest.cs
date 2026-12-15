@@ -1342,9 +1342,10 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
 
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public void Can_Get_CollectionPermissions(bool create)
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, false)]
+        public void Can_Get_CollectionPermissions(bool create, bool delete)
         {
             //Arrange
             var organizationUuid = A<Guid>();
@@ -1352,6 +1353,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
 
             ExpectGetOrganizationReturns(organizationUuid, organization);
             ExpectAllowCreateReturns(organization.Id, create);
+            _authorizationContext.Setup(x => x.AllowDeleteAnySystemUsage(organization)).Returns(delete);
 
             //Act
             var result = _sut.GetCollectionPermissions(organizationUuid);
@@ -1359,6 +1361,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             //Assert
             Assert.True(result.Ok);
             Assert.Equal(create, result.Value.Create);
+            Assert.Equal(delete, result.Value.Delete);
         }
 
         [Fact]

@@ -25,11 +25,15 @@ public class ItSystemUsageDeletionRestrictionApiV2Test : BaseTest
         var usage = await TakeSystemIntoUsageAsync(system.Uuid, organization.Uuid);
 
         Assert.False(await GetRestrictionAsync(organization.Uuid, localAdmin));
+        Assert.True((await ItSystemUsageV2Helper.GetCollectionPermissionsAsync(editorToken, organization.Uuid)).Delete);
         Assert.True((await ItSystemUsageV2Helper.GetPermissionsAsync(editorToken, usage.Uuid)).Delete);
 
         await SetRestrictionAsync(organization.Uuid, localAdmin, enabled: true);
 
         Assert.True(await GetRestrictionAsync(organization.Uuid, localAdmin));
+        var collectionPermissions = await ItSystemUsageV2Helper.GetCollectionPermissionsAsync(editorToken, organization.Uuid);
+        Assert.True(collectionPermissions.Create);
+        Assert.False(collectionPermissions.Delete);
         var permissions = await ItSystemUsageV2Helper.GetPermissionsAsync(editorToken, usage.Uuid);
         Assert.True(permissions.Read);
         Assert.True(permissions.Modify);
@@ -38,6 +42,7 @@ public class ItSystemUsageDeletionRestrictionApiV2Test : BaseTest
         await SetRestrictionAsync(organization.Uuid, localAdmin, enabled: false);
 
         Assert.False(await GetRestrictionAsync(organization.Uuid, localAdmin));
+        Assert.True((await ItSystemUsageV2Helper.GetCollectionPermissionsAsync(editorToken, organization.Uuid)).Delete);
         using var deletion = await ItSystemUsageV2Helper.SendDeleteAsync(editorToken, usage.Uuid);
         Assert.Equal(HttpStatusCode.NoContent, deletion.StatusCode);
     }
@@ -87,6 +92,9 @@ public class ItSystemUsageDeletionRestrictionApiV2Test : BaseTest
                 actorUuid, OrganizationRole.SystemModuleAdmin, usageOrganization.Uuid);
             Assert.True(assignment.IsSuccessStatusCode);
         }
+
+        var permissions = await ItSystemUsageV2Helper.GetCollectionPermissionsAsync(token, usageOrganization.Uuid);
+        Assert.Equal(expectedStatus == HttpStatusCode.NoContent, permissions.Delete);
 
         using var deletion = await ItSystemUsageV2Helper.SendDeleteAsync(token, usage.Uuid);
 

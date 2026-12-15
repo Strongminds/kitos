@@ -64,7 +64,7 @@ namespace Tests.Integration.Presentation.Web.Tools.External
             return await response.ReadResponseBodyAsAsync<ResourcePermissionsResponseDTO>();
         }
 
-        public static async Task<ResourceCollectionPermissionsResponseDTO> GetCollectionPermissionsAsync(string token,
+        public static async Task<ItSystemUsageCollectionPermissionsResponseDTO> GetCollectionPermissionsAsync(string token,
             Guid organizationUuid)
         {
             using var response = await HttpApi.GetWithTokenAsync(
@@ -72,7 +72,7 @@ namespace Tests.Integration.Presentation.Web.Tools.External
                 token);
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 
-            return await response.ReadResponseBodyAsAsync<ResourceCollectionPermissionsResponseDTO>();
+            return await response.ReadResponseBodyAsAsync<ItSystemUsageCollectionPermissionsResponseDTO>();
         }
 
         public static async Task<IEnumerable<ItSystemUsageSearchResultResponseDTO>> GetManyInternalAsync(

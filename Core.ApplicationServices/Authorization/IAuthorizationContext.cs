@@ -60,6 +60,10 @@ namespace Core.ApplicationServices.Authorization
         /// <returns></returns>
         bool AllowDelete(IEntity entity);
         /// <summary>
+        /// Determines whether the current user can delete any system usage in the organization.
+        /// </summary>
+        bool AllowDeleteAnySystemUsage(Organization organization);
+        /// <summary>
         /// Determines if the current context allows for the permission
         /// </summary>
         /// <param name="permission"></param>

@@ -609,9 +609,10 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
             var permissionsResponseDto = await ItSystemUsageV2Helper.GetCollectionPermissionsAsync(token, organization2.Uuid);
 
             //Assert
-            var expected = new ResourceCollectionPermissionsResponseDTO()
+            var expected = new ItSystemUsageCollectionPermissionsResponseDTO
             {
-                Create = expectCreate
+                Create = expectCreate,
+                Delete = expectCreate
             };
             Assert.Equivalent(expected, permissionsResponseDto);
         }

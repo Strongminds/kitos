@@ -214,6 +214,24 @@ namespace Tests.Unit.Presentation.Web.Authorization
         }
 
         [Theory]
+        [InlineData(false, OrganizationRole.SystemModuleAdmin, true, true)]
+        [InlineData(true, OrganizationRole.SystemModuleAdmin, true, false)]
+        [InlineData(true, OrganizationRole.LocalAdmin, true, true)]
+        [InlineData(true, OrganizationRole.LocalAdmin, false, false)]
+        [InlineData(true, OrganizationRole.GlobalAdmin, false, true)]
+        [InlineData(false, OrganizationRole.User, true, false)]
+        public void AllowDeleteAnySystemUsage_UsesOrganizationRoleAndRestriction(
+            bool restrictDeletion, OrganizationRole role, bool roleInTargetOrganization, bool expected)
+        {
+            var organization = new Organization { Id = A<int>() };
+            organization.UpdateSystemUsageDeletionRestriction(restrictDeletion);
+            ExpectUserIsGlobalAdmin(role == OrganizationRole.GlobalAdmin);
+            ExpectHasRoleReturns(roleInTargetOrganization ? organization.Id : organization.Id + 1, role, true);
+
+            Assert.Equal(expected, _sut.AllowDeleteAnySystemUsage(organization));
+        }
+
+        [Theory]
         [InlineData(true, false, true)]
         [InlineData(false, true, true)]
         [InlineData(false, false, false)]

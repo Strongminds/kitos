@@ -1,6 +1,6 @@
 ﻿using Core.Abstractions.Types;
-using Core.ApplicationServices.Authorization;
 using Core.ApplicationServices.Model.Shared;
+using Core.ApplicationServices.Model.SystemUsage;
 using Core.DomainModel.ItSystem;
 using Core.DomainModel.ItSystemUsage;
 using Core.DomainServices.Queries;
@@ -20,7 +20,7 @@ namespace Core.ApplicationServices.SystemUsage
         Result<ItSystemUsage, OperationError> GetItSystemUsageByUuidAndAuthorizeRead(Guid uuid);
         Result<ItSystemUsage, OperationError> GetItSystemUsageByUuid(Guid uuid);
         Result<CombinedPermissionsResult, OperationError> GetPermissions(Guid uuid);
-        Result<ResourceCollectionPermissionsResult, OperationError> GetCollectionPermissions(Guid organizationUuid);
+        Result<ItSystemUsageCollectionPermissionsResult, OperationError> GetCollectionPermissions(Guid organizationUuid);
         
         Result<ArchivePeriod, OperationError> RemoveArchivePeriod(int systemUsageId,Guid archivePeriodUuid);
         Result<IEnumerable<ArchivePeriod>, OperationError> RemoveAllArchivePeriods(int systemUsageId);
