@@ -175,6 +175,40 @@ namespace Core.ApplicationServices.System
                 .Select(system => system.FlattenCompleteHierarchy().Where(x => _authorizationContext.AllowReads(x)));
         }
 
+        public Result<SystemRemovalConflicts, OperationError> ComputeRemovalConflicts(Guid systemUuid)
+        {
+            return GetSystemForGlobalAdminDeletion(systemUuid)
+                .Select(system => new SystemRemovalConflicts(
+                    system.Usages.OrderBy(usage => usage.Organization.Name).ToList(),
+                    system.Children.OrderBy(child => child.Name).ToList(),
+                    system.ItInterfaceExhibits.Select(exhibit => exhibit.ItInterface).OrderBy(itInterface => itInterface.Name).ToList()));
+        }
+
+        public Result<ItSystem, OperationError> Delete(Guid systemUuid, bool enforceDeletion)
+        {
+            return GetSystemForGlobalAdminDeletion(systemUuid)
+                .Bind<ItSystem>(system => Delete(system.Id, enforceDeletion) switch
+                {
+                    SystemDeleteResult.Ok => system,
+                    SystemDeleteResult.NotFound => new OperationError(OperationFailure.NotFound),
+                    SystemDeleteResult.Forbidden => new OperationError(OperationFailure.Forbidden),
+                    SystemDeleteResult.InUse or SystemDeleteResult.HasChildren or SystemDeleteResult.HasInterfaceExhibits
+                        => new OperationError("Unresolved system deletion conflicts", OperationFailure.Conflict),
+                    _ => new OperationError(OperationFailure.UnknownError)
+                });
+        }
+
+        private Result<ItSystem, OperationError> GetSystemForGlobalAdminDeletion(Guid systemUuid)
+        {
+            if (!_userContext.IsGlobalAdmin())
+                return new OperationError(OperationFailure.Forbidden);
+
+            return GetSystem(systemUuid)
+                .Bind<ItSystem>(system => _authorizationContext.AllowDelete(system)
+                    ? system
+                    : new OperationError(OperationFailure.Forbidden));
+        }
+
         public SystemDeleteResult Delete(int id, bool breakBindings = false)
         {
             using var transaction = _transactionManager.Begin();

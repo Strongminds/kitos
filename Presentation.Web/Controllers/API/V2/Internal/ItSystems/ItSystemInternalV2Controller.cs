@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using Core.Abstractions.Extensions;
+using Core.ApplicationServices.Model.System;
 using Core.ApplicationServices.System;
 using Core.DomainModel.ItSystem;
 using Presentation.Web.Controllers.API.V2.Common.Helpers;
@@ -28,6 +29,50 @@ namespace Presentation.Web.Controllers.API.V2.Internal.ItSystems
         public ItSystemInternalV2Controller(IItSystemService itSystemService)
         {
             _itSystemService = itSystemService;
+        }
+
+        /// <summary>
+        /// Lists the usages, child systems and exposed interfaces affected by deletion.
+        /// </summary>
+        /// <param name="systemUuid">System to preview for deletion.</param>
+        [HttpGet]
+        [Route("it-systems/{systemUuid}/conflicts")]
+        [ApiResponse(typeof(SystemRemovalConflictsResponseDTO), HttpStatusCode.OK)]
+        [ApiResponse(HttpStatusCode.BadRequest)]
+        [ApiResponse(HttpStatusCode.Unauthorized)]
+        [ApiResponse(HttpStatusCode.Forbidden)]
+        [ApiResponse(HttpStatusCode.NotFound)]
+        public IActionResult GetRemovalConflicts([FromRoute][NonEmptyGuid] Guid systemUuid)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            return _itSystemService.ComputeRemovalConflicts(systemUuid)
+                .Select(MapRemovalConflicts)
+                .Match(Ok, FromOperationError);
+        }
+
+        /// <summary>
+        /// Deletes a system and resolves its dependencies when explicitly confirmed by a global administrator.
+        /// </summary>
+        /// <param name="systemUuid">System to delete.</param>
+        /// <param name="enforceDeletion">Whether to delete usages and unlink child systems and interfaces.</param>
+        [HttpDelete]
+        [Route("it-systems/{systemUuid}")]
+        [ApiResponse(HttpStatusCode.NoContent)]
+        [ApiResponse(HttpStatusCode.BadRequest)]
+        [ApiResponse(HttpStatusCode.Unauthorized)]
+        [ApiResponse(HttpStatusCode.Forbidden)]
+        [ApiResponse(HttpStatusCode.NotFound)]
+        [ApiResponse(HttpStatusCode.Conflict)]
+        [ApiResponse(HttpStatusCode.InternalServerError)]
+        public IActionResult DeleteSystem([FromRoute][NonEmptyGuid] Guid systemUuid, [FromQuery] bool enforceDeletion = false)
+        {
+            if (!ModelState.IsValid)
+                return BadRequest(ModelState);
+
+            return _itSystemService.Delete(systemUuid, enforceDeletion)
+                .Match(_ => NoContent(), FromOperationError);
         }
 
         /// <summary>
@@ -98,6 +143,14 @@ namespace Presentation.Web.Controllers.API.V2.Internal.ItSystems
             return arg
                 .MapIdentityNamePairDTO()
                 .Transform(x => new ItSystemSearchResponseDTO(x.Uuid, x.Name, arg.Disabled));
+        }
+
+        private static SystemRemovalConflictsResponseDTO MapRemovalConflicts(SystemRemovalConflicts conflicts)
+        {
+            return new SystemRemovalConflictsResponseDTO(
+                conflicts.Usages.Select(usage => usage.Organization.MapIdentityNamePairDTO()).DistinctBy(org => org.Uuid).ToList(),
+                conflicts.ChildSystems.Select(system => system.MapIdentityNamePairDTO()).ToList(),
+                conflicts.ExhibitedInterfaces.Select(itInterface => itInterface.MapIdentityNamePairDTO()).ToList());
         }
     }
 }
