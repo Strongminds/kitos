@@ -400,7 +400,11 @@ namespace Core.ApplicationServices.System
                         return ResourcePermissionsResult
                             .FromResolutionResult(system, _authorizationContext)
                             .Select(permissions =>
-                                new SystemPermissions(permissions, GetDeletionConflicts(system, permissions.Delete), GetEditVisibilityPermission(system, permissions.Modify)));
+                                new SystemPermissions(
+                                    permissions,
+                                    GetDeletionConflicts(system, permissions.Delete),
+                                    GetEditVisibilityPermission(system, permissions.Modify),
+                                    permissions.Delete && _userContext.IsGlobalAdmin()));
                     });
         }
 
