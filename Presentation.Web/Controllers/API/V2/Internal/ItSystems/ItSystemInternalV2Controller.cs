@@ -22,7 +22,8 @@ namespace Presentation.Web.Controllers.API.V2.Internal.ItSystems
     /// Internal API for the system product master data (not local organization usage registrations) stored in KITOS.
     /// </summary>
     [Route("api/v2/internal")]
-    public class ItSystemInternalV2Controller : InternalApiV2Controller
+    public class 
+        ItSystemInternalV2Controller : InternalApiV2Controller
     {
         private readonly IItSystemService _itSystemService;
 

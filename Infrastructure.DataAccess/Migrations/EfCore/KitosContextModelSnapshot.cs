@@ -299,7 +299,7 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<Guid>("ItSystemUsageArchiveUuid")
                         .HasColumnType("uuid");
 
-                    b.Property<Guid>("ItSystemUuid")
+                    b.Property<Guid?>("ItSystemUuid")
                         .HasColumnType("uuid");
 
                     b.Property<DateTime>("LastChanged")
@@ -8759,8 +8759,7 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                         .WithMany()
                         .HasForeignKey("ItSystemUuid")
                         .HasPrincipalKey("Uuid")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.SetNull);
 
                     b.HasOne("Core.DomainModel.User", "LastChangedByUser")
                         .WithMany()
