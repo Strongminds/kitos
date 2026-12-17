@@ -179,9 +179,9 @@ namespace Core.ApplicationServices.System
         {
             return GetSystemForGlobalAdminDeletion(systemUuid)
                 .Select(system => new SystemRemovalConflicts(
-                    system.Usages.OrderBy(usage => usage.Organization.Name).ToList(),
-                    system.Children.OrderBy(child => child.Name).ToList(),
-                    system.ItInterfaceExhibits.Select(exhibit => exhibit.ItInterface).OrderBy(itInterface => itInterface.Name).ToList()));
+                    system.Usages.OrderBy(usage => usage.Organization.Name, StringComparer.Ordinal).ToList(),
+                    system.Children.OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
+                    system.ItInterfaceExhibits.Select(exhibit => exhibit.ItInterface).OrderBy(itInterface => itInterface.Name, StringComparer.Ordinal).ToList()));
         }
 
         public Result<ItSystem, OperationError> Delete(Guid systemUuid, bool enforceDeletion)
