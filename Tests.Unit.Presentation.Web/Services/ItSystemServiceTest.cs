@@ -1679,7 +1679,7 @@ namespace Tests.Unit.Presentation.Web.Services
             //Assert
             Assert.True(result.Ok);
             var permissions = result.Value;
-            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(read, modify, delete), Array.Empty<SystemDeletionConflict>(), false, false), permissions);
+            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(read, modify, delete), Array.Empty<SystemDeletionConflict>(), false), permissions);
         }
 
         [Theory]
@@ -1699,7 +1699,6 @@ namespace Tests.Unit.Presentation.Web.Services
             ExpectAllowReadsReturns(itSystem, true);
             ExpectAllowModifyReturns(itSystem, true);
             ExpectAllowDeleteReturns(itSystem, allowDelete);
-            _userContext.Setup(x => x.IsGlobalAdmin()).Returns(true);
             if (withUsages) itSystem.Usages.Add(new ItSystemUsage());
             if (withExposures) itSystem.ItInterfaceExhibits.Add(new ItInterfaceExhibit());
             if (withChildren) itSystem.Children.Add(new ItSystem());
@@ -1718,7 +1717,7 @@ namespace Tests.Unit.Presentation.Web.Services
                 if (withChildren) expectedConflicts.Add(SystemDeletionConflict.HasChildren);
                 if (withExposures) expectedConflicts.Add(SystemDeletionConflict.HasInterfaceExhibits);
             }
-            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(true, true, allowDelete), expectedConflicts, withEditVisibilityPermission, allowDelete), permissions);
+            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(true, true, allowDelete), expectedConflicts, withEditVisibilityPermission), permissions);
         }
 
         [Fact]
