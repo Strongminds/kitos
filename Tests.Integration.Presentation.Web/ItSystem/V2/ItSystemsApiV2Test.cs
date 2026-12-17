@@ -775,7 +775,7 @@ namespace Tests.Integration.Presentation.Web.ItSystem.V2
                 Modify = modify,
                 Delete = delete,
                 DeletionConflicts = new List<SystemDeletionConflict>(),
-                CanDeleteWithConsequences = role == OrganizationRole.GlobalAdmin,
+                CanDeleteWithConflicts = role == OrganizationRole.GlobalAdmin,
                 ModifyVisibility = modifyVisibility
             };
             Assert.Equivalent(expected, permissionsResponseDto);
@@ -802,7 +802,7 @@ namespace Tests.Integration.Presentation.Web.ItSystem.V2
                 Modify = true,
                 Delete = true,
                 DeletionConflicts = new List<SystemDeletionConflict>(),
-                CanDeleteWithConsequences = true,
+                CanDeleteWithConflicts = true,
                 ModifyVisibility = true
             };
             Assert.Equivalent(expected, permissionsResponseDto);
@@ -870,7 +870,7 @@ namespace Tests.Integration.Presentation.Web.ItSystem.V2
                 {
                     expectedConflict
                 },
-                CanDeleteWithConsequences = true,
+                CanDeleteWithConflicts = true,
                 ModifyVisibility = true
             };
             Assert.Equivalent(expected, permissionsResponseDto);

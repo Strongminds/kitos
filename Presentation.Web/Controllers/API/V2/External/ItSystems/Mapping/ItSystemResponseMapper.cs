@@ -69,7 +69,7 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystems.Mapping
             return new ItSystemPermissionsResponseDTO
             {
                 Delete = permissions.BasePermissions.Delete,
-                CanDeleteWithConsequences = permissions.CanDeleteWithConsequences,
+                CanDeleteWithConflicts = permissions.CanDeleteWithConflicts,
                 Modify = permissions.BasePermissions.Modify,
                 Read = permissions.BasePermissions.Read,
                 DeletionConflicts = permissions.DeletionConflicts.Select(MapConflict).ToList(),
