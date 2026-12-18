@@ -414,10 +414,12 @@ namespace Tests.Unit.Presentation.Web.Services
             ExpectAllowReadsReturns(system, true);
             ExpectAllowDeleteReturns(system, true);
 
+            ExpectGetSystemsReturns([system]);
+
             var result = _sut.ComputeRemovalConflicts(system.Uuid);
 
             Assert.True(result.Ok);
-            Assert.Same(usage, Assert.Single(result.Value.Usages));
+            Assert.Same(usage.Organization, Assert.Single(result.Value.Organizations));
             Assert.Same(child, Assert.Single(result.Value.ChildSystems));
             Assert.Same(exhibit.ItInterface, Assert.Single(result.Value.ExhibitedInterfaces));
         }

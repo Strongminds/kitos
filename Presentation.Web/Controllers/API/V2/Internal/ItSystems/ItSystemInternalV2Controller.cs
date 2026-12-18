@@ -149,7 +149,7 @@ namespace Presentation.Web.Controllers.API.V2.Internal.ItSystems
         private static SystemRemovalConflictsResponseDTO MapRemovalConflicts(SystemRemovalConflicts conflicts)
         {
             return new SystemRemovalConflictsResponseDTO(
-                conflicts.Usages.Select(usage => usage.Organization.MapIdentityNamePairDTO()).DistinctBy(org => org.Uuid).ToList(),
+                conflicts.Organizations.Select(org => org.MapIdentityNamePairDTO()).ToList(),
                 conflicts.ChildSystems.Select(system => system.MapIdentityNamePairDTO()).ToList(),
                 conflicts.ExhibitedInterfaces.Select(itInterface => itInterface.MapIdentityNamePairDTO()).ToList());
         }
