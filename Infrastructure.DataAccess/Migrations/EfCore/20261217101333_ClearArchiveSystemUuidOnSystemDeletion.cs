@@ -39,6 +39,16 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql("""
+                LOCK TABLE dbo."Snapshot" IN ACCESS EXCLUSIVE MODE;
+                DO $guard$
+                BEGIN
+                    IF EXISTS (SELECT 1 FROM dbo."Snapshot" WHERE "ItSystemUuid" IS NULL) THEN
+                        RAISE EXCEPTION 'Cannot downgrade while detached system usage archives exist. Restore their system references before retrying.';
+                    END IF;
+                END $guard$;
+                """);
+
             migrationBuilder.DropForeignKey(
                 name: "FK_Snapshot_ItSystem_ItSystemUuid",
                 schema: "dbo",

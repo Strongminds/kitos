@@ -54,23 +54,6 @@ public sealed class KitosNpgsqlMigrationsSqlGenerator(
         MigrationsSqlGenerationOptions options = MigrationsSqlGenerationOptions.Default)
     {
         var patched = operations.Select(PatchSchema).ToList();
-        // The archive rollback cannot restore a foreign key to a deleted system.
-        if (patched.OfType<AlterColumnOperation>().Any(column =>
-                column is { Schema: DefaultSchema, Table: "Snapshot", Name: "ItSystemUuid", IsNullable: false, OldColumn.IsNullable: true }))
-        {
-            patched.Insert(0, new SqlOperation
-            {
-                Sql = """
-                    LOCK TABLE dbo."Snapshot" IN ACCESS EXCLUSIVE MODE;
-                    DO $guard$
-                    BEGIN
-                        IF EXISTS (SELECT 1 FROM dbo."Snapshot" WHERE "ItSystemUuid" IS NULL) THEN
-                            RAISE EXCEPTION 'Cannot downgrade while detached system usage archives exist. Restore their system references before retrying.';
-                        END IF;
-                    END $guard$;
-                    """
-            });
-        }
         return base.Generate(patched, model, options);
     }
 
