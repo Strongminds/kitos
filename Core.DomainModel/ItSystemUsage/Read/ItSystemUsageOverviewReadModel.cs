@@ -155,6 +155,8 @@ namespace Core.DomainModel.ItSystemUsage.Read
         public string WebAccessibilityNotes { get; set; }
         public DataOptions? IsSociallyCritical { get; set; }
         public DateTime? CriticalityFieldsLastChanged { get; set; }
+        public int? CriticalityLastUpdatedById { get; set; }
+        public string CriticalityLastUpdatedBy { get; set; }
         public IsDataProcessingAgreementRequired? IsDataProcessingAgreementRequired { get; set; }
         public string ItInterfaceIdsAsCsv { get; set; }
         public string ItInterfaceVersionsAsCsv { get; set; }

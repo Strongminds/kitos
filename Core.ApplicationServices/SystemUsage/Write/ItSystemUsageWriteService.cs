@@ -40,6 +40,7 @@ namespace Core.ApplicationServices.SystemUsage.Write
         IItSystemService systemService,
         IOrganizationService organizationService,
         IAuthorizationContext authorizationContext,
+        IOrganizationalUserContext userContext,
         IOptionsService<ItSystemUsage, ItSystemCategories> systemCategoriesOptionsService,
         IItContractService contractService,
         IKLEApplicationService kleApplicationService,
@@ -552,7 +553,7 @@ namespace Core.ApplicationServices.SystemUsage.Write
         {
             if (systemUsageCriticalityLevelUuid.IsNone)
             {
-                systemUsage.ResetSystemUsageCriticalityLevel();
+                systemUsage.ResetSystemUsageCriticalityLevel(userContext.UserId);
                 return Maybe<OperationError>.None;
             }
 
@@ -567,7 +568,7 @@ namespace Core.ApplicationServices.SystemUsage.Write
             if (!optionByUuid.Value.available)
                 return new OperationError($"SystemUsageCriticalityLevel with uuid {systemUsageCriticalityLevelUuid.Value} is not available in this organization.", OperationFailure.BadInput);
 
-            return systemUsage.UpdateSystemUsageCriticalityLevel(optionByUuid.Value.option);
+            return systemUsage.UpdateSystemUsageCriticalityLevel(optionByUuid.Value.option, userContext.UserId);
         }
 
         private Maybe<OperationError> UpdateTechnicalSystemTypes(ItSystemUsage systemUsage, Maybe<IEnumerable<Guid>> technicalSystemTypeUuids)
@@ -716,11 +717,11 @@ namespace Core.ApplicationServices.SystemUsage.Write
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.WebAccessibilityCompliance, (systemUsage, webAccessibilityCompliance) => systemUsage.UpdateWebAccessibilityCompliance(webAccessibilityCompliance)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.LastWebAccessibilityCheck, (systemUsage, lastWebAccessibilityCheck) => systemUsage.UpdateLastWebAccessibilityCheck(lastWebAccessibilityCheck)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.WebAccessibilityNotes, (systemUsage, webAccessibilityNotes) => systemUsage.UpdateWebAccessibilityNotes(webAccessibilityNotes)))
-                .Bind(usage => usage.WithOptionalUpdate(generalProperties.IsSociallyCritical, (systemUsage, isSociallyCritical) => systemUsage.UpdateIsSociallyCritical(isSociallyCritical)))
-                .Bind(usage => usage.WithOptionalUpdate(generalProperties.BusinessCritical, (systemUsage, businessCritical) => systemUsage.UpdateIsBusinessCritical(businessCritical)))
+                .Bind(usage => usage.WithOptionalUpdate(generalProperties.IsSociallyCritical, (systemUsage, isSociallyCritical) => systemUsage.UpdateIsSociallyCritical(isSociallyCritical, userContext.UserId)))
+                .Bind(usage => usage.WithOptionalUpdate(generalProperties.BusinessCritical, (systemUsage, businessCritical) => systemUsage.UpdateIsBusinessCritical(businessCritical, userContext.UserId)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.SystemUsageCriticalityLevelUuid, UpdateSystemUsageCriticalityLevel))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.CriticalityLevelDocumentation, (systemUsage, newLink) => UpdateCriticalityLevelDocumentation(systemUsage, newLink)))
-                .Bind(usage => usage.WithOptionalUpdate(generalProperties.CriticalityNote, (systemUsage, note) => systemUsage.UpdateCriticalityNote(note)))
+                .Bind(usage => usage.WithOptionalUpdate(generalProperties.CriticalityNote, (systemUsage, note) => systemUsage.UpdateCriticalityNote(note, userContext.UserId)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.Purpose, (systemUsage, newPurpose) => systemUsage.UpdateGeneralPurpose(newPurpose)))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.TechnicalSystemTypeUuids, UpdateTechnicalSystemTypes))
                 .Bind(usage => usage.WithOptionalUpdate(generalProperties.HostedAt, (systemUsage, hostedAt) => systemUsage.HostedAt = hostedAt))
@@ -739,17 +740,17 @@ namespace Core.ApplicationServices.SystemUsage.Write
             return usage;
         }
 
-        private static ItSystemUsage UpdateCriticalityLevelDocumentation(ItSystemUsage usage, Maybe<NamedLink> newLink)
+        private ItSystemUsage UpdateCriticalityLevelDocumentation(ItSystemUsage usage, Maybe<NamedLink> newLink)
         {
             if (newLink.IsNone)
             {
-                usage.ResetCriticalityLevelDocumentation();
+                usage.ResetCriticalityLevelDocumentation(userContext.UserId);
                 return usage;
             }
 
             var value = newLink.Value;
-            usage.UpdateCriticalityLevelDocumentationUrl(value?.Url);
-            usage.UpdateCriticalityLevelDocumentationName(value?.Name);
+            usage.UpdateCriticalityLevelDocumentationUrl(value?.Url, userContext.UserId);
+            usage.UpdateCriticalityLevelDocumentationName(value?.Name, userContext.UserId);
             return usage;
         }
 

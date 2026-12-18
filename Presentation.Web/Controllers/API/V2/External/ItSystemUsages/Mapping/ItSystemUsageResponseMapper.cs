@@ -211,6 +211,7 @@ namespace Presentation.Web.Controllers.API.V2.External.ItSystemUsages.Mapping
                 IsSociallyCritical = MapYesNoDontKnow(systemUsage.IsSociallyCritical),
                 IsBusinessCritical = MapYesNoDontKnow(systemUsage.isBusinessCritical),
                 CriticalityFieldsLastChanged = systemUsage.CriticalityFieldsLastChanged,
+                CriticalityLastUpdatedBy = systemUsage.CriticalityLastUpdatedBy?.MapIdentityNamePairDTO(),
                 SystemUsageCriticalityLevel = systemUsage.SystemUsageCriticalityLevel?.MapIdentityNamePairDTO(),
                 CriticalityLevelDocumentation = MapSimpleLink(systemUsage.CriticalityLevelDocumentationName, systemUsage.CriticalityLevelDocumentationUrl),
                 CriticalityNote = systemUsage.CriticalityNote,

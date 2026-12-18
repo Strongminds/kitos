@@ -334,6 +334,9 @@ namespace Tests.Integration.Presentation.Web.SystemUsage
             Assert.Equal(userCount, readModel.UserCount);
             Assert.Equal(criticalityLevel.Uuid, readModel.SystemUsageCriticalityLevelUuid);
             Assert.Equal(criticalityLevel.Name, readModel.SystemUsageCriticalityLevelName);
+            Assert.NotNull(updatedSystemUsage.General.CriticalityLastUpdatedBy);
+            Assert.Equal(updatedSystemUsage.CreatedBy.Uuid, updatedSystemUsage.General.CriticalityLastUpdatedBy.Uuid);
+            Assert.Equal(updatedSystemUsage.CreatedBy.Name, readModel.CriticalityLastUpdatedBy);
             Assert.Equal(riskAssessment.FromChoice(), readModel.RiskAssessmentConducted);
 
             if (riskAssessment == RiskAssessmentConductedChoice.Yes)

@@ -106,6 +106,8 @@ namespace Core.DomainServices.SystemUsage
             destination.WebAccessibilityNotes = source.WebAccessibilityNotes;
             destination.IsSociallyCritical = source.IsSociallyCritical;
             destination.CriticalityFieldsLastChanged = source.CriticalityFieldsLastChanged;
+            destination.CriticalityLastUpdatedById = source.CriticalityLastUpdatedById;
+            destination.CriticalityLastUpdatedBy = GetUserFullName(source.CriticalityLastUpdatedBy);
             destination.SystemUsageCriticalityLevelUuid = source.SystemUsageCriticalityLevel?.Uuid;
             destination.SystemUsageCriticalityLevelName = source.SystemUsageCriticalityLevel?.Name;
             destination.CriticalityLevelDocumentationUrl = source.CriticalityLevelDocumentationUrl;
