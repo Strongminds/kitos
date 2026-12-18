@@ -178,18 +178,7 @@ namespace Core.ApplicationServices.System
         public Result<SystemRemovalConflicts, OperationError> ComputeRemovalConflicts(Guid systemUuid)
         {
             return GetSystemForGlobalAdminDeletion(systemUuid)
-                .Select(system =>
-                {
-                    var systems = _itSystemRepository.GetSystems().Where(x => x.Id == system.Id);
-                    var organizations = systems.SelectMany(x => x.Usages).Select(usage => usage.Organization).Distinct();
-                    var children = systems.SelectMany(x => x.Children);
-                    var interfaces = systems.SelectMany(x => x.ItInterfaceExhibits).Select(exhibit => exhibit.ItInterface);
-
-                    return new SystemRemovalConflicts(
-                        organizations.AsEnumerable().OrderBy(org => org.Name, StringComparer.Ordinal).ToList(),
-                        children.AsEnumerable().OrderBy(child => child.Name, StringComparer.Ordinal).ToList(),
-                        interfaces.AsEnumerable().OrderBy(itInterface => itInterface.Name, StringComparer.Ordinal).ToList());
-                });
+                .Select(system => _itSystemRepository.GetSystems().GetRemovalConflicts(system.Id));
         }
 
         public Result<ItSystem, OperationError> Delete(Guid systemUuid, bool enforceDeletion)
