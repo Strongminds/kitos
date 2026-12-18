@@ -71,6 +71,10 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         /// </summary>
         public DateTime? CriticalityFieldsLastChanged { get; set; }
         /// <summary>
+        /// The user who last changed a criticality field.
+        /// </summary>
+        public IdentityNamePairResponseDTO? CriticalityLastUpdatedBy { get; set; }
+        /// <summary>
         /// The criticality level of this system usage.
         /// </summary>
         [SupplierField]

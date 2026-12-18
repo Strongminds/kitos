@@ -368,8 +368,8 @@ namespace Tests.Unit.Core.ApplicationServices.GDPR
             usage.UpdateRiskAssessmentDate(A<DateTime>());
             usage.UpdatePlannedRiskAssessmentDate(A<DateTime>());
             usage.UpdateRiskAssessmentLevel(A<RiskLevel>());
-            usage.UpdateIsBusinessCritical(A<DataOptions?>());
-            usage.UpdateIsSociallyCritical(A<DataOptions?>());
+            usage.UpdateIsBusinessCritical(A<DataOptions?>(), 1);
+            usage.UpdateIsSociallyCritical(A<DataOptions?>(), 1);
 
             return usage;
         }

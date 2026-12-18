@@ -60,10 +60,10 @@ namespace Tests.Unit.Core.Model
         {
             var note = new string('a', ItSystemUsage.CriticalityNoteMaxLength);
 
-            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            Assert.True(_sut.UpdateCriticalityNote(note, 1).IsNone);
             Assert.NotNull(_sut.CriticalityFieldsLastChanged);
 
-            var result = _sut.UpdateCriticalityNote(note + "a");
+            var result = _sut.UpdateCriticalityNote(note + "a", 1);
 
             Assert.Equal(OperationFailure.BadInput, result.Value.FailureType);
             Assert.Equal(note, _sut.CriticalityNote);
@@ -72,10 +72,12 @@ namespace Tests.Unit.Core.Model
         [Fact]
         public void UpdateCriticalityNote_UpdatesCriticalityFieldsLastChanged_WhenCleared()
         {
-            Assert.True(_sut.UpdateCriticalityNote(A<string>()).IsNone);
+            Assert.True(_sut.UpdateCriticalityNote(A<string>(), 1).IsNone);
             var beforeChange = GetCriticalityTimestampAfterClockAdvances();
 
-            var result = _sut.UpdateCriticalityNote(null);
+            var result = _sut.UpdateCriticalityNote(null, 2);
+
+            Assert.Equal(2, _sut.CriticalityLastUpdatedById);
 
             Assert.True(result.IsNone);
             Assert.Null(_sut.CriticalityNote);
@@ -87,11 +89,13 @@ namespace Tests.Unit.Core.Model
         [InlineData(null)]
         public void UpdateCriticalityNote_PreservesCriticalityFieldsLastChanged_WhenUnchanged(string? note)
         {
-            _sut.UpdateIsBusinessCritical(DataOptions.YES);
-            Assert.True(_sut.UpdateCriticalityNote(note).IsNone);
+            _sut.UpdateIsBusinessCritical(DataOptions.YES, 1);
+            Assert.True(_sut.UpdateCriticalityNote(note, 1).IsNone);
             var beforeChange = GetCriticalityTimestampAfterClockAdvances();
 
-            var result = _sut.UpdateCriticalityNote(note);
+            var result = _sut.UpdateCriticalityNote(note, 2);
+
+            Assert.Equal(1, _sut.CriticalityLastUpdatedById);
 
             Assert.True(result.IsNone);
             Assert.Equal(note, _sut.CriticalityNote);
@@ -126,11 +130,11 @@ namespace Tests.Unit.Core.Model
         [Fact]
         public void ResetSystemUsageCriticalityLevel_SetsLastChanged_AndSetsValueToNull()
         {
-            _sut.UpdateSystemUsageCriticalityLevel(new SystemUsageCriticalityLevel() { Uuid = A<Guid>(), Name = A<string>() });
+            _sut.UpdateSystemUsageCriticalityLevel(new SystemUsageCriticalityLevel() { Uuid = A<Guid>(), Name = A<string>() }, 1);
             var beforeChange = _sut.CriticalityFieldsLastChanged;
             Assert.NotNull(_sut.SystemUsageCriticalityLevel);
 
-            _sut.ResetSystemUsageCriticalityLevel();
+            _sut.ResetSystemUsageCriticalityLevel(1);
 
             Assert.Null(_sut.SystemUsageCriticalityLevel);
             AssertCriticalityFieldsLastChanged(beforeChange);
@@ -139,13 +143,13 @@ namespace Tests.Unit.Core.Model
         [Fact]
         public void ResetCriticalityLevelDocumentation_SetsLastChanged_AndSetsValuesToNull()
         {
-            _sut.UpdateCriticalityLevelDocumentationUrl(A<string>());
-            _sut.UpdateCriticalityLevelDocumentationName(A<string>());
+            _sut.UpdateCriticalityLevelDocumentationUrl(A<string>(), 1);
+            _sut.UpdateCriticalityLevelDocumentationName(A<string>(), 1);
             var beforeChange = _sut.CriticalityFieldsLastChanged;
             Assert.NotNull(_sut.CriticalityLevelDocumentationUrl);
             Assert.NotNull(_sut.CriticalityLevelDocumentationName);
 
-            _sut.ResetCriticalityLevelDocumentation();
+            _sut.ResetCriticalityLevelDocumentation(1);
 
             Assert.Null(_sut.CriticalityLevelDocumentationUrl);
             Assert.Null(_sut.CriticalityLevelDocumentationName);
@@ -155,11 +159,11 @@ namespace Tests.Unit.Core.Model
         [Fact]
         public void UpdateIsBusinessCritical_UpdatesCriticalityFieldsLastChanged_WhenNewValue()
         {
-            _sut.UpdateIsBusinessCritical(DataOptions.NO);
+            _sut.UpdateIsBusinessCritical(DataOptions.NO, 1);
             var beforeChange = _sut.CriticalityFieldsLastChanged;
             var expected = DataOptions.YES;
 
-            _sut.UpdateIsBusinessCritical(expected);
+            _sut.UpdateIsBusinessCritical(expected, 1);
 
             Assert.Equal(expected, _sut.isBusinessCritical);
             AssertCriticalityFieldsLastChanged(beforeChange);
@@ -169,11 +173,11 @@ namespace Tests.Unit.Core.Model
         public void UpdateCriticalityLevelDocumentationUrl_DoesNotUpdateCriticalityFieldsLastChanged_WhenNotNewValue()
         {
             var existingValue = A<string?>();
-            _sut.UpdateCriticalityLevelDocumentationUrl(existingValue);
+            _sut.UpdateCriticalityLevelDocumentationUrl(existingValue, 1);
 
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateCriticalityLevelDocumentationUrl(existingValue);
+            _sut.UpdateCriticalityLevelDocumentationUrl(existingValue, 1);
 
             Assert.Equal(existingValue, _sut.CriticalityLevelDocumentationUrl);
             AssertCriticalityFieldsLastChanged(beforeChange, false);
@@ -183,11 +187,11 @@ namespace Tests.Unit.Core.Model
         public void UpdateCriticalityLevelDocumentationName_UpdatesCriticalityFieldsLastChanged_WhenNewValue()
         {
             var existing = A<string?>();
-            _sut.UpdateCriticalityLevelDocumentationName(existing);
+            _sut.UpdateCriticalityLevelDocumentationName(existing, 1);
             var expected = A<string?>();
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateCriticalityLevelDocumentationName(expected);
+            _sut.UpdateCriticalityLevelDocumentationName(expected, 1);
 
             Assert.Equal(expected, _sut.CriticalityLevelDocumentationName);
             AssertCriticalityFieldsLastChanged(beforeChange);
@@ -197,10 +201,10 @@ namespace Tests.Unit.Core.Model
         public void UpdateCriticalityLevelDocumentationName_DoesNotUpdateCriticalityFieldsLastChanged_WhenNotNewValue()
         {
             var existingValue = A<string?>();
-            _sut.UpdateCriticalityLevelDocumentationName(existingValue);
+            _sut.UpdateCriticalityLevelDocumentationName(existingValue, 1);
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateCriticalityLevelDocumentationName(existingValue);
+            _sut.UpdateCriticalityLevelDocumentationName(existingValue, 1);
 
             Assert.Equal(existingValue, _sut.CriticalityLevelDocumentationName);
             AssertCriticalityFieldsLastChanged(beforeChange, false);
@@ -210,11 +214,11 @@ namespace Tests.Unit.Core.Model
         public void UpdateCriticalityLevelDocumentationUrl_UpdatesCriticalityFieldsLastChanged_WhenNewValue()
         {
             var existing = A<string?>();
-            _sut.UpdateCriticalityLevelDocumentationUrl(existing);
+            _sut.UpdateCriticalityLevelDocumentationUrl(existing, 1);
             var expected = A<string?>();
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateCriticalityLevelDocumentationUrl(expected);
+            _sut.UpdateCriticalityLevelDocumentationUrl(expected, 1);
 
             Assert.Equal(expected, _sut.CriticalityLevelDocumentationUrl);
             AssertCriticalityFieldsLastChanged(beforeChange);
@@ -224,11 +228,11 @@ namespace Tests.Unit.Core.Model
         public void UpdateIsBusinessCritical_DoesNotUpdateCriticalityFieldsLastChanged_WhenNotNewValue()
         {
             var existingValue = DataOptions.YES;
-            _sut.UpdateIsBusinessCritical(existingValue);
+            _sut.UpdateIsBusinessCritical(existingValue, 1);
 
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateIsBusinessCritical(existingValue);
+            _sut.UpdateIsBusinessCritical(existingValue, 1);
 
             Assert.Equal(existingValue, _sut.isBusinessCritical);
             AssertCriticalityFieldsLastChanged(beforeChange, false);
@@ -237,11 +241,11 @@ namespace Tests.Unit.Core.Model
         [Fact]
         public void UpdateIsSociallyCritical_UpdatesCriticalityFieldsLastChanged_WhenNewValue()
         {
-            _sut.UpdateIsSociallyCritical(DataOptions.NO);
+            _sut.UpdateIsSociallyCritical(DataOptions.NO, 1);
             var expected = DataOptions.YES;
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateIsSociallyCritical(expected);
+            _sut.UpdateIsSociallyCritical(expected, 1);
 
             Assert.Equal(expected, _sut.IsSociallyCritical);
             AssertCriticalityFieldsLastChanged(beforeChange);
@@ -251,11 +255,11 @@ namespace Tests.Unit.Core.Model
         public void UpdateIsSociallyCritical_DoesNotUpdateCriticalityFieldsLastChanged_WhenNotNewValue()
         {
             var existingValue = DataOptions.YES;
-            _sut.UpdateIsSociallyCritical(existingValue);
+            _sut.UpdateIsSociallyCritical(existingValue, 1);
 
             var beforeChange = _sut.CriticalityFieldsLastChanged;
 
-            _sut.UpdateIsSociallyCritical(existingValue);
+            _sut.UpdateIsSociallyCritical(existingValue, 1);
 
             Assert.Equal(existingValue, _sut.IsSociallyCritical);
             AssertCriticalityFieldsLastChanged(beforeChange, false);

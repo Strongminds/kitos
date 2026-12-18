@@ -283,26 +283,30 @@ namespace Core.DomainModel.ItSystemUsage
 
         public DateTime? CriticalityFieldsLastChanged { get; private set; }
 
-        public void UpdateIsBusinessCritical(DataOptions? value)
+        public int? CriticalityLastUpdatedById { get; private set; }
+        public virtual User CriticalityLastUpdatedBy { get; private set; }
+
+        public void UpdateIsBusinessCritical(DataOptions? value, int userId)
         {
             if (value == isBusinessCritical) return;
             isBusinessCritical = value;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
-        public void UpdateIsSociallyCritical(DataOptions? value)
+        public void UpdateIsSociallyCritical(DataOptions? value, int userId)
         {
             if (value == IsSociallyCritical) return;
             IsSociallyCritical = value;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
-        private void SetCriticalityFieldsLastChanged()
+        private void SetCriticalityFieldsLastChanged(int userId)
         {
             CriticalityFieldsLastChanged = DateTime.UtcNow;
+            CriticalityLastUpdatedById = userId;
         }
 
-        public Maybe<OperationError> UpdateCriticalityNote(string note)
+        public Maybe<OperationError> UpdateCriticalityNote(string note, int userId)
         {
             if (note is { Length: > CriticalityNoteMaxLength })
                 return new OperationError($"Criticality note exceeds the maximum length of {CriticalityNoteMaxLength} characters.", OperationFailure.BadInput);
@@ -310,31 +314,32 @@ namespace Core.DomainModel.ItSystemUsage
             if (note != CriticalityNote)
             {
                 CriticalityNote = note;
-                SetCriticalityFieldsLastChanged();
+                SetCriticalityFieldsLastChanged(userId);
             }
 
             return Maybe<OperationError>.None;
         }
 
-        public void UpdateCriticalityLevelDocumentationUrl(string value)
+        public void UpdateCriticalityLevelDocumentationUrl(string value, int userId)
         {
             if (value == CriticalityLevelDocumentationUrl) return;
             CriticalityLevelDocumentationUrl = value;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
-        public void UpdateCriticalityLevelDocumentationName(string value)
+        public void UpdateCriticalityLevelDocumentationName(string value, int userId)
         {
             if (value == CriticalityLevelDocumentationName) return;
             CriticalityLevelDocumentationName = value;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
-        public void ResetCriticalityLevelDocumentation()
+        public void ResetCriticalityLevelDocumentation(int userId)
         {
+            if (CriticalityLevelDocumentationUrl == null && CriticalityLevelDocumentationName == null) return;
             CriticalityLevelDocumentationUrl = null;
             CriticalityLevelDocumentationName = null;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
         #region GDPR
@@ -955,14 +960,15 @@ namespace Core.DomainModel.ItSystemUsage
             return Maybe<OperationError>.None;
         }
 
-        public void ResetSystemUsageCriticalityLevel()
+        public void ResetSystemUsageCriticalityLevel(int userId)
         {
+            if (SystemUsageCriticalityLevel == null) return;
             SystemUsageCriticalityLevel.Track();
             SystemUsageCriticalityLevel = null;
-            SetCriticalityFieldsLastChanged();
+            SetCriticalityFieldsLastChanged(userId);
         }
 
-        public Maybe<OperationError> UpdateSystemUsageCriticalityLevel(SystemUsageCriticalityLevel newValue)
+        public Maybe<OperationError> UpdateSystemUsageCriticalityLevel(SystemUsageCriticalityLevel newValue, int userId)
         {
             if (newValue == null)
                 throw new ArgumentNullException(nameof(newValue));
@@ -970,7 +976,7 @@ namespace Core.DomainModel.ItSystemUsage
             if (SystemUsageCriticalityLevel == null || SystemUsageCriticalityLevel.Id != newValue.Id)
             {
                 SystemUsageCriticalityLevel = newValue;
-                SetCriticalityFieldsLastChanged();
+                SetCriticalityFieldsLastChanged(userId);
             }
 
             return Maybe<OperationError>.None;

@@ -114,8 +114,10 @@ namespace Infrastructure.DataAccess.Mapping
             builder.Property(x => x.CriticalityNote).HasMaxLength(ItSystemUsage.CriticalityNoteMaxLength);
 
             builder.Property(x => x.CriticalityFieldsLastChanged);
-
-            builder.Property(x => x.CriticalityFieldsLastChanged);
+            builder.HasOne(x => x.CriticalityLastUpdatedBy)
+                .WithMany()
+                .HasForeignKey(x => x.CriticalityLastUpdatedById)
+                .OnDelete(DeleteBehavior.SetNull);
 
             builder.Property(x => x.Uuid).IsRequired();
             builder.HasIndex(x => x.Uuid).IsUnique().HasDatabaseName("UX_ItSystemUsage_Uuid");
