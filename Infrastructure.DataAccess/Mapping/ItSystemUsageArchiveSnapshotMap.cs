@@ -17,15 +17,13 @@ namespace Infrastructure.DataAccess.Mapping
             builder.Property(x => x.ItSystemUsageArchiveUuid).IsRequired();
             builder.HasIndex(x => x.ItSystemUsageArchiveUuid).IsUnique().HasDatabaseName("UX_ItSystemUsageArchiveSnapshot_ItSystemUsageArchiveUuid");
 
-            builder.Property(x => x.ItSystemUuid).IsRequired();
             builder.HasIndex(x => x.ItSystemUuid).HasDatabaseName("IX_ItSystemUsageArchiveSnapshot_ItSystemUuid");
 
             builder.HasOne(x => x.ItSystem)
                 .WithMany()
                 .HasForeignKey(x => x.ItSystemUuid)
                 .HasPrincipalKey(x => x.Uuid)
-                .IsRequired()
-                .OnDelete(DeleteBehavior.Restrict);
+                .OnDelete(DeleteBehavior.SetNull);
         }
     }
 }

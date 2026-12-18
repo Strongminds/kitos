@@ -84,7 +84,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
         public void Can_Map_Permissions()
         {
             //Arrange
-            var input = new SystemPermissions(A<ResourcePermissionsResult>(), EnumRange.All<SystemDeletionConflict>().RandomItems(2), A<bool>());
+            var input = new SystemPermissions(A<ResourcePermissionsResult>(), EnumRange.All<SystemDeletionConflict>().RandomItems(2), A<bool>(), canDeleteWithConflicts: true);
 
             //Act
             var dto = _sut.MapPermissions(input);
@@ -93,6 +93,7 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             Assert.Equal(input.BasePermissions.Read, dto.Read);
             Assert.Equal(input.BasePermissions.Modify, dto.Modify);
             Assert.Equal(input.BasePermissions.Delete, dto.Delete);
+            Assert.Equal(input.CanDeleteWithConflicts, dto.CanDeleteWithConflicts);
             Assert.Equivalent(input.DeletionConflicts.Select(c => c.ToChoice()), dto.DeletionConflicts);
         }
 

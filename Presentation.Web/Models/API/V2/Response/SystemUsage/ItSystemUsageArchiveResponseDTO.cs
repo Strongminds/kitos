@@ -27,9 +27,9 @@ namespace Presentation.Web.Models.API.V2.Response.SystemUsage
         public required string Note { get; set; }
 
         /// <summary>
-        /// Unique identifier of the IT system from the snapshot
+        /// Unique identifier of the IT system, or null if the system has been deleted
         /// </summary>
-        public required Guid ItSystemUuid { get; set; }
+        public Guid? ItSystemUuid { get; set; }
 
         /// <summary>
         /// System name from the snapshot at archive time
