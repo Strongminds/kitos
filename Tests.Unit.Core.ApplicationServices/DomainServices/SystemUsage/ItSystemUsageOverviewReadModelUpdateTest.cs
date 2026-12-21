@@ -319,7 +319,7 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
                 },
             };
 
-            systemUsage.UpdateCriticalityNote(A<string>());
+            systemUsage.UpdateCriticalityNote(A<string>(), 1);
             systemUsage.UpdateRiskAssessment(RiskAssessmentConducted.Yes);
             systemUsage.UpdateRiskAssessmentDate(A<DateTime>());
             systemUsage.UpdateRiskAssessmentDocumentation(A<string>(), A<string>());
@@ -375,8 +375,8 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             systemUsage.WebAccessibilityCompliance = A<YesNoPartiallyOption>();
             systemUsage.LastWebAccessibilityCheck = A<DateTime>();
             systemUsage.WebAccessibilityNotes = A<string>();
-            systemUsage.UpdateIsBusinessCritical(A<DataOptions>());
-            systemUsage.UpdateIsSociallyCritical(A<DataOptions>());
+            systemUsage.UpdateIsBusinessCritical(A<DataOptions>(), 1);
+            systemUsage.UpdateIsSociallyCritical(A<DataOptions>(), 1);
 
             var readModel = new ItSystemUsageOverviewReadModel();
 
@@ -426,6 +426,7 @@ namespace Tests.Unit.Core.DomainServices.SystemUsage
             Assert.Equal(systemUsage.WebAccessibilityNotes, readModel.WebAccessibilityNotes);
             Assert.Equal(systemUsage.IsSociallyCritical, readModel.IsSociallyCritical);
             Assert.Equal(systemUsage.CriticalityFieldsLastChanged, readModel.CriticalityFieldsLastChanged);
+            Assert.Equal(1, readModel.CriticalityLastUpdatedById);
             Assert.Equal(systemUsage.CriticalityNote, readModel.CriticalityNote);
             Assert.Equal(systemUsage.SystemUsageCriticalityLevel?.Uuid, readModel.SystemUsageCriticalityLevelUuid);
             Assert.Equal(systemUsage.SystemUsageCriticalityLevel?.Name, readModel.SystemUsageCriticalityLevelName);

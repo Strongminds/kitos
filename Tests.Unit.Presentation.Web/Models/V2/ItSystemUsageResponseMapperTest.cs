@@ -745,8 +745,8 @@ namespace Tests.Unit.Presentation.Web.Models.V2
             itSystemUsage.WebAccessibilityCompliance = A<YesNoPartiallyOption>();
             itSystemUsage.LastWebAccessibilityCheck = A<DateTime>();
             itSystemUsage.WebAccessibilityNotes = A<string>();
-            itSystemUsage.UpdateIsBusinessCritical(A<DataOptions>());
-            itSystemUsage.UpdateCriticalityNote(A<string>());
+            itSystemUsage.UpdateIsBusinessCritical(A<DataOptions>(), 1);
+            itSystemUsage.UpdateCriticalityNote(A<string>(), 1);
 
         }
 

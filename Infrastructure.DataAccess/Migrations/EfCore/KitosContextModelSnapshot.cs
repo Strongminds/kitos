@@ -4350,6 +4350,9 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Property<DateTime?>("CriticalityFieldsLastChanged")
                         .HasColumnType("timestamp without time zone");
 
+                    b.Property<int?>("CriticalityLastUpdatedById")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CriticalityLevelDocumentationName")
                         .HasColumnType("text");
 
@@ -4565,6 +4568,8 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.HasIndex("ArchiveTestLocationId");
 
                     b.HasIndex("ArchiveTypeId");
+
+                    b.HasIndex("CriticalityLastUpdatedById");
 
                     b.HasIndex("ItSystemId")
                         .HasDatabaseName("IX_ItSystemUsage_ItSystemId");
@@ -4852,6 +4857,13 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.Property<DateTime?>("CriticalityFieldsLastChanged")
                         .HasColumnType("timestamp without time zone");
+
+                    b.Property<string>("CriticalityLastUpdatedBy")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<int?>("CriticalityLastUpdatedById")
+                        .HasColumnType("integer");
 
                     b.Property<string>("CriticalityLevelDocumentationName")
                         .HasColumnType("text");
@@ -5176,6 +5188,8 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
 
                     b.HasIndex("Concluded")
                         .HasDatabaseName("IX_Concluded");
+
+                    b.HasIndex("CriticalityLastUpdatedById");
 
                     b.HasIndex("DPIAConducted")
                         .HasDatabaseName("ItSystemUsageOverviewReadModel_Index_DPIAConducted");
@@ -10299,6 +10313,11 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                         .WithMany("References")
                         .HasForeignKey("ArchiveTypeId");
 
+                    b.HasOne("Core.DomainModel.User", "CriticalityLastUpdatedBy")
+                        .WithMany()
+                        .HasForeignKey("CriticalityLastUpdatedById")
+                        .OnDelete(DeleteBehavior.SetNull);
+
                     b.HasOne("Core.DomainModel.ItSystem.ItSystem", "ItSystem")
                         .WithMany("Usages")
                         .HasForeignKey("ItSystemId")
@@ -10355,6 +10374,8 @@ namespace Infrastructure.DataAccess.Migrations.EfCore
                     b.Navigation("ArchiveTestLocation");
 
                     b.Navigation("ArchiveType");
+
+                    b.Navigation("CriticalityLastUpdatedBy");
 
                     b.Navigation("ItSystem");
 

@@ -64,6 +64,8 @@ namespace Infrastructure.DataAccess.Mapping
             builder.HasIndex(x => x.LastChangedById).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_LastChangedById");
 
             builder.Property(x => x.LastChangedByName).HasMaxLength(UserConstraints.MaxNameLength);
+            builder.Property(x => x.CriticalityLastUpdatedBy).HasMaxLength(UserConstraints.MaxNameLength);
+            builder.HasIndex(x => x.CriticalityLastUpdatedById);
             builder.HasIndex(x => x.LastChangedByName).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_LastChangedByName");
 
             builder.HasIndex(x => x.MainContractId).HasDatabaseName("ItSystemUsageOverviewReadModel_Index_MainContractId");

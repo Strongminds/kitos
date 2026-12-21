@@ -37,6 +37,7 @@ namespace Infrastructure.DataAccess.Repositories.SystemUsage
                 .Include(x => x.UsedByRelations).ThenInclude(r => r.FromSystemUsage).ThenInclude(s => s.ItSystem)
                 .Include(x => x.ObjectOwner)
                 .Include(x => x.LastChangedByUser)
+                .Include(x => x.CriticalityLastUpdatedBy)
                 .Include(x => x.Reference)
                 .Include(x => x.DataClassifications).ThenInclude(x => x.ItSystemCategories)
                 .Where(x => ids.Contains(x.Id))

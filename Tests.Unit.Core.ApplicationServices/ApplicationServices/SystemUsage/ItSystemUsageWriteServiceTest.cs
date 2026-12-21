@@ -101,7 +101,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             _itSystemArchiveServiceMock = new Mock<IItSystemUsageArchiveService>();
             _databaseControlMock = new Mock<IDatabaseControl>();
             _sut = new ItSystemUsageWriteService(_itSystemUsageServiceMock.Object, _transactionManagerMock.Object,
-                _itSystemServiceMock.Object, _organizationServiceMock.Object, _authorizationContextMock.Object,
+                _itSystemServiceMock.Object, _organizationServiceMock.Object, _authorizationContextMock.Object, Mock.Of<IOrganizationalUserContext>(x => x.UserId == 42),
                 _systemCategoriesOptionsServiceMock.Object, _contractServiceMock.Object,
                 _kleServiceMock.Object, _referenceServiceMock.Object, _roleAssignmentService.Object,
                 _sensitiveDataOptionsService.Object,
@@ -2240,6 +2240,7 @@ namespace Tests.Unit.Core.ApplicationServices.SystemUsage
             Assert.Equal(criticalityNote, itSystemUsage.CriticalityNote);
             Assert.Equal(businessCritical, itSystemUsage.isBusinessCritical);
             Assert.NotNull(itSystemUsage.CriticalityFieldsLastChanged);
+            Assert.Equal(42, itSystemUsage.CriticalityLastUpdatedById);
             Assert.Equal(hostedAt, itSystemUsage.HostedAt);
             AssertLink(directoryDoc, itSystemUsage.LinkToDirectoryUrlName, itSystemUsage.LinkToDirectoryUrl);
             Assert.Equal(sensitiveDataLevels.OrderBy(x => x), itSystemUsage.SensitiveDataLevels.Select(x => x.SensitivityDataLevel).OrderBy(x => x));
