@@ -511,6 +511,45 @@ namespace Tests.Integration.Presentation.Web.SystemUsage
         }
 
         [Fact]
+        public async Task Criticality_Editor_Is_Preserved_When_The_Creator_Updates_An_Unrelated_Field()
+        {
+            var organizationUuid = DefaultOrgUuid;
+            var system = await CreateItSystemAsync(organizationUuid);
+            var creatorToken = await GetGlobalToken();
+            var systemUsage = await TakeSystemIntoUsageAsync(system.Uuid, organizationUuid);
+            var (editorUuid, _, editorToken) = await HttpApi.CreateUserAndGetToken(
+                CreateEmail(), OrganizationRole.LocalAdmin, organizationUuid, apiAccess: true);
+            var criticalityLevel = await OptionV2ApiHelper.GetRandomOptionAsync(
+                OptionV2ApiHelper.ResourceName.ItSystemUsageCriticalityTypes, organizationUuid);
+            var version = A<string>();
+
+            var before = DateTime.UtcNow;
+            await ItSystemUsageV2Helper.SendPatchGeneral(editorToken, systemUsage.Uuid,
+                new { SystemUsageCriticalityLevelUuid = criticalityLevel.Uuid })
+                .WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
+            await ItSystemUsageV2Helper.SendPatchGeneral(creatorToken, systemUsage.Uuid,
+                new { SystemVersion = version })
+                .WithExpectedResponseCode(HttpStatusCode.OK).DisposeAsync();
+            await WaitForReadModelQueueDepletion(before);
+
+            var updatedUsage = await ItSystemUsageV2Helper.GetSingleAsync(creatorToken, systemUsage.Uuid);
+            var readModels = await ItSystemUsageV2Helper.QueryReadModelByNameContent(organizationUuid, system.Name, 1, 0);
+            var readModel = Assert.Single(readModels);
+
+            Assert.NotNull(updatedUsage.CreatedBy);
+            Assert.NotNull(updatedUsage.LastModifiedBy);
+            Assert.Equal(updatedUsage.CreatedBy.Uuid, updatedUsage.LastModifiedBy.Uuid);
+            Assert.NotEqual(editorUuid, updatedUsage.CreatedBy.Uuid);
+            var criticalityEditor = updatedUsage.General.CriticalityLastUpdatedBy;
+            Assert.NotNull(criticalityEditor);
+            Assert.Equal(editorUuid, criticalityEditor.Uuid);
+            Assert.Equal(systemUsage.Uuid, readModel.SourceEntityUuid);
+            Assert.Equal(version, readModel.Version);
+            Assert.Equal(DatabaseAccess.GetEntityId<User>(editorUuid), readModel.CriticalityLastUpdatedById);
+            Assert.Equal(criticalityEditor.Name, readModel.CriticalityLastUpdatedBy);
+        }
+
+        [Fact]
         public async Task ReadModels_ResponsibleOrganizationUnit_Is_Updated_When_ResponsibleOrganizationUnit_Is_Changed()
         {
             //Arrange
