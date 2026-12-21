@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "releaseId": "sha256:6b8c927e139723a3caac487ad0c9068862b07ea6c5ea9d25610a6ea34d952e0c",
+  "applicationId": "kitos-dev",
+  "serviceName": "kitos-broker",
+  "repositoryUrl": "https://github.com/Strongminds/kitos",
+  "releaseStream": "kitos-ci/kitos-broker",
+  "sourceRevision": {
+    "requestedKind": "DefaultBranch",
+    "requestedValue": "",
+    "resolvedCommitSha": "e2aace7cdc546d66fc17b11a450eceffa4ee407a"
+  },
+  "image": {
+    "repository": "ghcr.io/strongminds/kitos-kitos-broker",
+    "digest": "sha256:6b8c927e139723a3caac487ad0c9068862b07ea6c5ea9d25610a6ea34d952e0c"
+  },
+  "build": {
+    "createdAt": "2026-12-21T06:59:08Z",
+    "runUrl": "https://github.com/Strongminds/kitos/actions/runs/50746710224"
+  }
+}
