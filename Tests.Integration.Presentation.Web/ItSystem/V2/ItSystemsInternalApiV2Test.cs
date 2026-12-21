@@ -1,4 +1,6 @@
 ﻿using System.Linq;
+using Presentation.Web.Models.API.V2.Request.System.Regular;
+using Presentation.Web.Models.API.V2.Types.Shared;
 using Core.DomainModel;
 using System.Threading.Tasks;
 using Tests.Integration.Presentation.Web.Tools.External;
@@ -18,6 +20,44 @@ namespace Tests.Integration.Presentation.Web.ItSystem.V2
     [Collection(nameof(SequentialTestGroup))]
     public class ItSystemsInternalApiV2Test : BaseItSystemsApiV2Test
     {
+        [Theory]
+        [InlineData(OrganizationRole.LocalAdmin, true, HttpStatusCode.Forbidden)]
+        [InlineData(OrganizationRole.GlobalAdmin, false, HttpStatusCode.Conflict)]
+        [InlineData(OrganizationRole.GlobalAdmin, true, HttpStatusCode.NoContent)]
+        public async Task DELETE_System_With_Dependencies_Requires_Global_Admin_And_Confirmation(
+            OrganizationRole role, bool confirm, HttpStatusCode expectedStatus)
+        {
+            var system = await CreateSystemAsync(DefaultOrgUuid, AccessModifier.Public);
+            var firstUsage = await TakeSystemIntoUsageAsync(system, DefaultOrgUuid);
+            var secondUsage = await TakeSystemIntoUsageAsync(system, SecondOrgUuid);
+            var child = await ItSystemV2Helper.CreateSystemAsync(await GetGlobalToken(), new CreateItSystemRequestDTO
+            {
+                Name = CreateName(),
+                OrganizationUuid = DefaultOrgUuid,
+                Scope = RegistrationScopeChoice.Global,
+                ParentUuid = system
+            });
+            var exposedInterface = await CreateItInterfaceAsync(DefaultOrgUuid);
+            await InterfaceV2Helper.PatchExposedBySystemAsync(exposedInterface.Uuid, system);
+
+            var path = $"api/v2/internal/it-systems/{system}";
+            var url = TestEnvironment.CreateUrl(confirm ? $"{path}?enforceDeletion=true" : path);
+            using var response = await HttpApi.DeleteWithCookieAsync(url, await HttpApi.GetCookieAsync(role));
+            Assert.Equal(expectedStatus, response.StatusCode);
+
+            using var db = TestEnvironment.GetDatabase();
+            var systemId = db.ItSystems.Where(x => x.Uuid == system).Select(x => (int?)x.Id).SingleOrDefault();
+            var childParentId = db.ItSystems.Where(x => x.Uuid == child.Uuid).Select(x => x.ParentId).Single();
+            var exposingSystemId = db.ItInterfaces.Where(x => x.Uuid == exposedInterface.Uuid)
+                .Select(x => (int?)x.ExhibitedBy.ItSystemId).Single();
+            var retained = expectedStatus != HttpStatusCode.NoContent;
+            Assert.Equal(retained, systemId.HasValue);
+            Assert.Equal(retained, db.ItSystemUsages.Any(x => x.Uuid == firstUsage.Uuid));
+            Assert.Equal(retained, db.ItSystemUsages.Any(x => x.Uuid == secondUsage.Uuid));
+            Assert.Equal(systemId, childParentId);
+            Assert.Equal(systemId, exposingSystemId);
+        }
+
         [Fact]
         public async Task GET_Many_Internal_Without_Filters()
         {

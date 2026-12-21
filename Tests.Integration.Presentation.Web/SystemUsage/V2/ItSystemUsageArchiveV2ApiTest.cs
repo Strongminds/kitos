@@ -34,6 +34,22 @@ namespace Tests.Integration.Presentation.Web.SystemUsage.V2
         }
 
         [Fact]
+        public async Task Can_Delete_System_And_Retain_Usage_Archive()
+        {
+            var (token, _, organization, system) = await CreatePrerequisitesAsync();
+            var systemUsage = await TakeSystemIntoUsageAsync(system.Uuid, organization.Uuid);
+            var archive = await ItSystemUsageV2Helper.ArchiveAsync(token, systemUsage.Uuid, CreateArchiveRequest());
+            Assert.Equal(system.Uuid, archive.ItSystemUuid);
+
+            using var deleteResponse = await ItSystemV2Helper.SendDeleteSystemAsync(await GetGlobalToken(), system.Uuid);
+            deleteResponse.EnsureSuccessStatusCode();
+
+            var result = await ItSystemUsageArchiveV2Helper.GetArchiveAsync(token, archive.Uuid);
+            Assert.Null(result.ItSystemUuid);
+            Assert.Equal(system.Name, result.LegacyName);
+        }
+
+        [Fact]
         public async Task Can_Delete_Archive()
         {
             // Arrange
