@@ -7,13 +7,15 @@ namespace Core.ApplicationServices.Model.System
     {
         public ResourcePermissionsResult BasePermissions { get; }
         public IEnumerable<SystemDeletionConflict> DeletionConflicts { get; }
+        public bool CanDeleteWithConflicts { get; }
         public bool ModifyVisibility { get; }
 
-        public SystemPermissions(ResourcePermissionsResult basePermissions, IEnumerable<SystemDeletionConflict> deletionConflicts, bool modifyVisibility)
+        public SystemPermissions(ResourcePermissionsResult basePermissions, IEnumerable<SystemDeletionConflict> deletionConflicts, bool modifyVisibility, bool canDeleteWithConflicts)
         {
             BasePermissions = basePermissions;
             DeletionConflicts = deletionConflicts;
             ModifyVisibility = modifyVisibility;
+            CanDeleteWithConflicts = canDeleteWithConflicts;
         }
     }
 }

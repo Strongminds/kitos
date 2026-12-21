@@ -16,6 +16,8 @@ namespace Core.ApplicationServices.System
         Result<ItSystem, OperationError> GetSystem(Guid uuid);
         Result<ItSystem, OperationError> GetSystem(int id);
         SystemDeleteResult Delete(int id, bool breakBindings = false);
+        Result<ItSystem, OperationError> Delete(Guid systemUuid, bool enforceDeletion);
+        Result<SystemRemovalConflicts, OperationError> ComputeRemovalConflicts(Guid systemUuid);
         IQueryable<ItSystem> GetAvailableSystems(params IDomainQuery<ItSystem>[] conditions);
         IQueryable<ItSystem> GetAvailableSystems(int organizationId, string? optionalNameSearch = null);
         Result<IEnumerable<ItSystem>, OperationError> GetCompleteHierarchyByUuid(Guid systemUuid);

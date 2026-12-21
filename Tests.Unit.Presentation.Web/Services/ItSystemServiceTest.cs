@@ -387,6 +387,78 @@ namespace Tests.Unit.Presentation.Web.Services
         }
 
         [Fact]
+        public void GlobalAdminDeletion_ReturnsForbiddenForNonGlobalAdmin()
+        {
+            var system = CreateSystem();
+            ExpectGetSystemReturns(system.Uuid, system);
+            ExpectAllowReadsReturns(system, true);
+            ExpectAllowDeleteReturns(system, true);
+
+            Assert.Equal(OperationFailure.Forbidden, _sut.ComputeRemovalConflicts(system.Uuid).Error.FailureType);
+            Assert.Equal(OperationFailure.Forbidden, _sut.Delete(system.Uuid, enforceDeletion: true).Error.FailureType);
+            _systemRepository.Verify(x => x.DeleteSystem(system), Times.Never);
+        }
+
+        [Fact]
+        public void ComputeRemovalConflicts_ListsDependenciesForGlobalAdmin()
+        {
+            var system = CreateSystem();
+            var usage = CreateSystemUsage(CreateOrganization());
+            var child = CreateSystem();
+            var exhibit = CreateInterfaceExhibit();
+            AddUsage(system, usage);
+            AddChild(system, child);
+            system.ItInterfaceExhibits.Add(exhibit);
+            _userContext.Setup(x => x.IsGlobalAdmin()).Returns(true);
+            ExpectGetSystemReturns(system.Uuid, system);
+            ExpectAllowReadsReturns(system, true);
+            ExpectAllowDeleteReturns(system, true);
+
+            ExpectGetSystemsReturns([system]);
+
+            var result = _sut.ComputeRemovalConflicts(system.Uuid);
+
+            Assert.True(result.Ok);
+            Assert.Same(usage.Organization, Assert.Single(result.Value.Organizations));
+            Assert.Same(child, Assert.Single(result.Value.ChildSystems));
+            Assert.Same(exhibit.ItInterface, Assert.Single(result.Value.ExhibitedInterfaces));
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void GlobalAdminDeletion_RequiresConfirmationForSystemInUse(bool enforceDeletion)
+        {
+            var system = CreateSystem();
+            var usage = CreateSystemUsage(CreateOrganization());
+            AddUsage(system, usage);
+            _userContext.Setup(x => x.IsGlobalAdmin()).Returns(true);
+            ExpectGetSystemReturns(system.Uuid, system);
+            ExpectGetSystemReturns(system.Id, system);
+            ExpectAllowReadsReturns(system, true);
+            ExpectAllowDeleteReturns(system, true);
+            ExpectTransactionToBeSet();
+            ExpectReferenceDeletionSuccess(system);
+            _authorizationContext.Setup(x => x.AllowDelete(usage)).Returns(true);
+            _systemUsageServiceMock.Setup(x => x.Delete(usage.Id)).Returns(usage);
+
+            var result = _sut.Delete(system.Uuid, enforceDeletion);
+
+            if (enforceDeletion)
+            {
+                Assert.True(result.Ok);
+                _systemUsageServiceMock.Verify(x => x.Delete(usage.Id), Times.Once);
+                AssertSystemDeleted(SystemDeleteResult.Ok);
+            }
+            else
+            {
+                Assert.Equal(OperationFailure.Conflict, result.Error.FailureType);
+                _systemUsageServiceMock.Verify(x => x.Delete(usage.Id), Times.Never);
+                _dbTransaction.Verify(x => x.Commit(), Times.Never);
+            }
+        }
+
+        [Fact]
         public void Delete_Returns_HasChildren_If_System_Has_Children()
         {
             //Arrange
@@ -1609,7 +1681,7 @@ namespace Tests.Unit.Presentation.Web.Services
             //Assert
             Assert.True(result.Ok);
             var permissions = result.Value;
-            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(read, modify, delete), Array.Empty<SystemDeletionConflict>(), false), permissions);
+            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(read, modify, delete), Array.Empty<SystemDeletionConflict>(), false, false), permissions);
         }
 
         [Theory]
@@ -1629,6 +1701,7 @@ namespace Tests.Unit.Presentation.Web.Services
             ExpectAllowReadsReturns(itSystem, true);
             ExpectAllowModifyReturns(itSystem, true);
             ExpectAllowDeleteReturns(itSystem, allowDelete);
+            _userContext.Setup(x => x.IsGlobalAdmin()).Returns(true);
             if (withUsages) itSystem.Usages.Add(new ItSystemUsage());
             if (withExposures) itSystem.ItInterfaceExhibits.Add(new ItInterfaceExhibit());
             if (withChildren) itSystem.Children.Add(new ItSystem());
@@ -1647,7 +1720,7 @@ namespace Tests.Unit.Presentation.Web.Services
                 if (withChildren) expectedConflicts.Add(SystemDeletionConflict.HasChildren);
                 if (withExposures) expectedConflicts.Add(SystemDeletionConflict.HasInterfaceExhibits);
             }
-            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(true, true, allowDelete), expectedConflicts, withEditVisibilityPermission), permissions);
+            Assert.Equivalent(new SystemPermissions(new ResourcePermissionsResult(true, true, allowDelete), expectedConflicts, withEditVisibilityPermission, allowDelete), permissions);
         }
 
         [Fact]

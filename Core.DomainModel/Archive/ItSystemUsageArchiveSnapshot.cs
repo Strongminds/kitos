@@ -11,7 +11,7 @@ public class ItSystemUsageArchiveSnapshot: Entity, IArchiveSnapshotEntity
     public string LocalName { get; set; }
     public string LocalId { get; set; }
 
-    public Guid ItSystemUuid { get; set; }
+    public Guid? ItSystemUuid { get; set; }
     public virtual ItSystem.ItSystem ItSystem { get; set; }
 
     public Guid ItSystemUsageArchiveUuid { get; set; }
